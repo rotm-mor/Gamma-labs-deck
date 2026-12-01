@@ -12,7 +12,7 @@
 הדרך הרגילה: לחיצה כפולה על `editor/start.bat`. נפתח עורך בדפדפן שבו בוחרים לכל תחנה תמונה או סרטון מתוך תיקיית `Desktop\GammaLabs`, מסובבים, קובעים מאיפה הסרטון מתחיל, עורכים כותרת, לקוח, מקום, שנה ותיאור, ומסמנים אם התחנה מוצגת. כל שינוי נשמר מיד; "פרסם לאתר" מעלה הכל.
 
 - התוכן יושב ב־`content.js` (רשימת `window.DECK`), והמדיה המקודדת ב־`media/`
-- תיקיית הספרייה נקבעת ב־`editor/config.json` (`{"library": "G:\My Drive\GammaLabs"}` למשל, אם מתקינים Google Drive for Desktop)
+- תיקיית הספרייה נקבעת ב־`editor/config.json` (`{"library": "G:\\My Drive\\GammaLabs"}` למשל, אם מתקינים Google Drive for Desktop)
 - דרישות: Python ו־`python -m pip install --user imageio-ffmpeg`
 
 ## גרסאות
