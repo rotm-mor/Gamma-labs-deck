@@ -178,6 +178,7 @@ body{
   transform:translate3d(0,calc(var(--py,0)*-4%),0) scale(1.12);
 }
 /* data-s: 0 = not yet reached, 1 = being developed by sand (mask canvas shows), 2 = fully open (real media shows) */
+.frame>.mask{filter:blur(calc(var(--bl,0)*1px))}
 .frame[data-s="0"]>*{visibility:hidden}
 .frame[data-s="1"]>.src{visibility:hidden}
 .frame[data-s="2"]>.mask{visibility:hidden}
@@ -468,8 +469,23 @@ body{
     pts.forEach((pt, i) => { out[i * 2] = pt[0]; out[i * 2 + 1] = pt[1]; });
     return HOMES[n] = out;
   }
-  const gDel = new Float32Array(K), gSw = new Float32Array(K), gSz = new Float32Array(K);
-  (function(){ const r = mulberry32(31337); for (let i = 0; i < K; i++){ gDel[i] = r() * .35; gSw[i] = (r() - .5) * .44; gSz[i] = r() < .3 ? 1.6 : 1; } })();
+  const gDel = new Float32Array(K), gSw = new Float32Array(K), gZ = new Float32Array(K);
+  // gZ = how far out of focus a grain is: most are small soft points, a few are large faint discs
+  (function(){ const r = mulberry32(31337); for (let i = 0; i < K; i++){ gDel[i] = r() * .35; gSw[i] = (r() - .5) * .44; const z = r(); gZ[i] = z * z * z; } })();
+  // every grain is drawn as a soft dot: a small radial-falloff sprite, tinted
+  function makeSprite(color){
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.3, 'rgba(0,0,0,.62)'); g.addColorStop(.62, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, 64, 64);
+    return c;
+  }
+  let spr = [null, null], sprKey = '', sprInk = null;
+  function sprites(tints){
+    const key = tints[0].join() + '|' + tints[1].join();
+    if (key !== sprKey){ sprKey = key; spr = tints.map(c => makeSprite(`rgb(${c[0]},${c[1]},${c[2]})`)); }
+  }
   const SN = 70;                                     // grains running down the line
   const sPh = new Float32Array(SN), sK = new Float32Array(SN), sLane = new Float32Array(SN), sSz = new Float32Array(SN);
   (function(){ const r = mulberry32(2024); for (let i = 0; i < SN; i++){ sPh[i] = r(); sK[i] = .25 + r() * .65; sLane[i] = (r() - .5) * (r() < .25 ? 30 : 11); sSz[i] = r() < .25 ? 2 : 1.2; } })();
@@ -542,6 +558,18 @@ body{
       else { sc.mode = 1; sc.ba = .55; sc.px = sc.x; }
       homes(sc.mode);
     });
+    // where the type sits, per section, so the sand can thin out behind it
+    secs.forEach(sc => sc.rects = []);
+    document.querySelectorAll('.wordmark,.hero-foot p,.t-head,.member,.txt,.outro .grp').forEach(el => {
+      const sc = secs.find(q => q.el === el.closest('.sec'));
+      if (!sc) return;
+      if (el.classList.contains('member')){
+        sc.rects.push({l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, t: sc.top + el.offsetTop, b: sc.top + el.offsetTop + el.offsetHeight});
+      } else {
+        const r = el.getBoundingClientRect();
+        sc.rects.push({l: r.left, r: r.right, t: r.top + sy, b: r.bottom + sy});
+      }
+    });
     // media frames: a jittered grid of grains, each with the moment it lands
     const anchorOf = new Map(groups.map(g => [g.el, g.anchor]));
     frames = [...document.querySelectorAll('.frame')].map((el, idx) => {
@@ -589,13 +617,13 @@ body{
     let e = B === A ? 0 : clamp((v - restEnd) / Math.max(1, B.top - restEnd));
     if (reduce) e = e < .5 ? 0 : 1;
     const S = Math.min(W, vh) * .95, PAR = reduce ? 0 : .35;
-    const ax0 = A.px, ay0 = vh * .5 - PAR * Math.max(0, v - restEnd);
-    const bx0 = B.px, by0 = vh * .5 + PAR * Math.max(0, B.top - v);
+    const ax0 = A.px, bx0 = B.px;
     const UA = HOMES[A.mode], UB = HOMES[B.mode], M = MOODS[mood];
     let tints = M.tints;
     if (mood === 'spectrum'){
       const t = clamp(v / Math.max(1, docH - vh)), h = ((30 - t * 150) % 360 + 360) % 360;
-      tints = [hsl(h, .8, .52), hsl((h + 320) % 360, .8, .56)];
+      const hq = Math.round(h / 3) * 3;
+      tints = [hsl(hq, .8, .52), hsl((hq + 320) % 360, .8, .56)];
       if (Math.abs(h - lastHue) > .5){
         lastHue = h;
         const a = hsl(h, .9, .64), b = hsl((h + 320) % 360, .9, .7);
@@ -603,15 +631,27 @@ body{
         root.style.setProperty('--haze-b', `rgba(${b[0]},${b[1]},${b[2]},.14)`);
       }
     }
-    bctx.globalAlpha = clamp((A.ba + (B.ba - A.ba) * e + .2 * Math.sin(Math.PI * e)) * (M.gain || 1));
+    sprites(tints);
+    const base = clamp((A.ba + (B.ba - A.ba) * e + .2 * Math.sin(Math.PI * e)) * 1.05 * (M.gain || 1));
+    const R = (A === B ? A.rects : A.rects.concat(B.rects)).filter(q => q.b - target > -80 && q.t - target < vh + 80);
+    const nR = R.length, offA = PAR * Math.max(0, v - restEnd), offB = PAR * Math.max(0, B.top - v), AV = 72;
     for (let pass = 0; pass < 2; pass++){
-      const c = tints[pass];
-      bctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+      const img = spr[pass];
       for (let k = pass; k < K; k += 2){
         let ek = clamp((e - gDel[k]) / .65); ek = ek * ek * (3 - 2 * ek);
-        const ax = ax0 + UA[k * 2] * S, ay = ay0 + UA[k * 2 + 1] * S, bx = bx0 + UB[k * 2] * S, by = by0 + UB[k * 2 + 1] * S;
-        const sw = gSw[k] * Math.sin(Math.PI * ek), z = gSz[k];
-        bctx.fillRect(ax + (bx - ax) * ek - (by - ay) * sw, ay + (by - ay) * ek + (bx - ax) * sw, z, z);
+        const z = gZ[k], dp = 1 + (z - .3) * .8;                 // out-of-focus grains sit nearer and drift a little more
+        const ax = ax0 + UA[k * 2] * S, ay = vh * .5 - offA * dp + UA[k * 2 + 1] * S;
+        const bx = bx0 + UB[k * 2] * S, by = vh * .5 + offB * dp + UB[k * 2 + 1] * S;
+        const sw = gSw[k] * Math.sin(Math.PI * ek);
+        const x = ax + (bx - ax) * ek - (by - ay) * sw, y = ay + (by - ay) * ek + (bx - ax) * sw;
+        let m = 1;
+        for (let j = 0; j < nR; j++){
+          const q = R[j], dx = x < q.l ? q.l - x : x > q.r ? x - q.r : 0, ty = y + target, dy = ty < q.t ? q.t - ty : ty > q.b ? ty - q.b : 0;
+          if (dx < AV && dy < AV){ const d = Math.min(1, Math.hypot(dx, dy) / AV), f = d * d * (3 - 2 * d); if (f < m) m = f; }
+        }
+        const rad = 1.7 + z * 8;
+        bctx.globalAlpha = base * (.1 + .9 * m) / (1 + z * 7);
+        bctx.drawImage(img, x - rad, y - rad, rad * 2, rad * 2);
       }
     }
     bctx.globalAlpha = 1;
@@ -620,13 +660,12 @@ body{
   /* Sand running down the line toward its tip. */
   function drawStream(v, tip){
     const Lt = vh * .55;
-    fx.fillStyle = ink;
     for (let j = 0; j < SN; j++){
       const off = (((sPh[j] * Lt + v * sK[j]) % Lt) + Lt) % Lt, y = tip - Lt + off;
       if (y < yStart) continue;
       const x = lineX(y) + sLane[j] + Math.sin(y * .013 + j) * 2.5, z = sSz[j];
-      fx.globalAlpha = Math.min(1, off / (Lt * .25)) * .6;
-      fx.fillRect(x - z / 2, y - target - z / 2, z, z);
+      fx.globalAlpha = Math.min(1, off / (Lt * .25)) * .55;
+      fx.drawImage(sprInk, x - z * 1.8, y - target - z * 1.8, z * 3.6, z * 3.6);
     }
     fx.globalAlpha = 1;
   }
@@ -659,7 +698,6 @@ body{
     const py = F.pel && F.pel.last < 2 ? F.pel.last : 0;
     const cx = F.left + F.w / 2, cy = F.top - target + F.h / 2 - py * .04 * F.h;
     const x0 = F.left, x1 = F.left + F.w, y0 = F.top - target, y1 = y0 + F.h;
-    fx.fillStyle = ink;
     for (let i = 0; i < F.n; i += 2){
       const t0 = F.th[i] - FL;
       if (P <= t0 || P >= F.th[i]) continue;
@@ -668,7 +706,7 @@ body{
       const q = (P - t0) / FL, e = q * q * (3 - 2 * q), sw = F.bl[i] * Math.sin(Math.PI * q);
       const dx = lx - ox, dy = ly - oy;
       fx.globalAlpha = Math.min(1, q * 4) * .85;
-      fx.fillRect(ox + dx * e - dy * sw - .9, oy + dy * e + dx * sw - .9, 1.8, 1.8);
+      fx.drawImage(sprInk, ox + dx * e - dy * sw - 3, oy + dy * e + dx * sw - 3, 6, 6);
     }
     fx.globalAlpha = 1;
   }
@@ -703,7 +741,7 @@ body{
         const st = P <= 0 ? 0 : P >= 1 ? 2 : 1;
         if (st !== F.state){ F.state = st; F.el.dataset.s = st; }
         if (st === 1){
-          if (Math.abs(P - F.lastP) > .0005 || F.src.tagName === 'VIDEO'){ F.lastP = P; drawMask(F, P); }
+          if (Math.abs(P - F.lastP) > .0005 || F.src.tagName === 'VIDEO'){ F.lastP = P; drawMask(F, P); F.el.style.setProperty('--bl', ((1 - P) * 3).toFixed(2)); }
           drawFlights(F, P, ox, oy);
         }
       }
@@ -741,6 +779,7 @@ body{
     document.querySelectorAll('.moods button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mood === m)));
     if (save) try { localStorage.setItem('gl-mood', m); } catch (e) {}
     ink = getComputedStyle(root).getPropertyValue('--ink').trim() || '#121211';
+    sprInk = makeSprite(ink);
     if (ready) render(v);
   }
   document.querySelectorAll('.moods button').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood, true)));
