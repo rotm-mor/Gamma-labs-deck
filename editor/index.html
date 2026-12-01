@@ -428,7 +428,7 @@ $('#btnPublish').onclick = async () => {
     const pend = S.filter(s => mediaState(s).kind === 'pending').length;
     status(r.build === 'started'
       ? `נשמר ✓ האתר מתעדכן עכשיו${pend ? ` (${pend} קבצים לעיבוד)` : ''}, כמה דקות`
-      : `נשמר ✓ האתר יתעדכן אוטומטית תוך כ־10 דקות${pend ? ` (${pend} קבצים לעיבוד)` : ''}`, 'ok');
+      : `נשמר ✓ האתר מתעדכן לבד תוך כדקה${pend ? ` (סרטונים: עוד כמה דקות לעיבוד)` : ''}`, 'ok');
   } catch(e){ status('השמירה נכשלה: ' + e.message, 'bad'); }
   b.disabled = false;
 };
