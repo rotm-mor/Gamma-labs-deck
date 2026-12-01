@@ -1,4 +1,4 @@
-// Deck content. Edited by the editor (editor/start.bat); safe to edit by hand.
+// Deck content. Written by the online editor (editor/) via the site build; safe to edit by hand.
 window.DECK = [
   {
     "id": "herodion",
