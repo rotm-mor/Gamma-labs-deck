@@ -126,10 +126,46 @@ def main():
     new = head + "window.DECK = " + json.dumps(out, ensure_ascii=False, indent=2) + ";\n"
     if new != s:
         open(CONTENT, "w", encoding="utf-8", newline="\n").write(new)
-        print("content.js updated")
-    else:
-        print("no changes")
+        print("content.js updated", flush=True)
+        return True
+    return False
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=REPO, check=True, capture_output=True, text=True).stdout
+
+
+def publish():
+    """Commit content.js and media, push, and ask Pages to rebuild."""
+    git("add", "-A", "content.js", "media")
+    if not git("status", "--porcelain", "content.js", "media").strip():
+        return
+    git("commit", "-m", "Update deck from the online editor")
+    git("pull", "--rebase", "origin", "claude/deck-updates")
+    git("push", "origin", "HEAD:claude/deck-updates")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if repo:
+        subprocess.run(["gh", "api", "-X", "POST", f"repos/{repo}/pages/builds"], capture_output=True)
+    print("published", flush=True)
+
+
+def watch(seconds, every=30):
+    """Check the deck in Drive every `every` seconds for `seconds`, publishing each change."""
+    import time
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if main():
+                publish()
+        except SystemExit as e:
+            print(f"skipped: {e}", flush=True)
+        except Exception as e:  # keep watching after a failed download or encode
+            print(f"error: {e!r}", flush=True)
+        time.sleep(every)
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 2 and sys.argv[1] == "--watch":
+        watch(int(sys.argv[2]))
+    else:
+        main()
