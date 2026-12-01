@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install --quiet imageio-ffmpeg
+      - run: python -m pip install --quiet imageio-ffmpeg pillow
       - name: Pull the deck from Drive and encode changed media
         env:
           APPS_URL: ${{ secrets.APPS_URL }}

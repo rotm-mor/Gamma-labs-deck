@@ -68,11 +68,15 @@ def encode(ff, src_file, sid, src, is_video):
         w, h, _ = probe(ff, mp4)
         media = {"type": "video", "src": f"media/{name}.mp4", "poster": f"media/{name}.jpg"}
     else:
+        from PIL import Image, ImageOps
         name = f"{sid}-{tag}"
         jpg = os.path.join(MEDIA, name + ".jpg")
-        subprocess.run([ff, "-nostdin", "-loglevel", "error", "-y", "-i", src_file, "-vf",
-                        rf + "scale='if(gt(iw,ih),1600,-2)':'if(gt(iw,ih),-2,1600)':flags=lanczos", "-q:v", "3", jpg], check=True)
-        w, h, _ = probe(ff, jpg)
+        im = ImageOps.exif_transpose(Image.open(src_file)).convert("RGB")
+        if rotate:
+            im = im.rotate(-rotate, expand=True)  # clockwise, like the editor's ↻
+        im.thumbnail((1600, 1600), Image.LANCZOS)
+        im.save(jpg, "JPEG", quality=85, optimize=True, progressive=True)
+        w, h = im.size
         media = {"type": "image", "src": f"media/{name}.jpg"}
     media["from"] = choice(src)
     ar = w / h if h else 1
