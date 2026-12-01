@@ -9,11 +9,12 @@
 
 ## עריכת תוכן
 
-הדרך הרגילה: לחיצה כפולה על `editor/start.bat`. נפתח עורך בדפדפן שבו בוחרים לכל תחנה תמונה או סרטון מתוך תיקיית `Desktop\GammaLabs`, מסובבים, קובעים מאיפה הסרטון מתחיל, עורכים כותרת, לקוח, מקום, שנה ותיאור, ומסמנים אם התחנה מוצגת. כל שינוי נשמר מיד; "פרסם לאתר" מעלה הכל.
+העורך באתר עצמו: `https://rotm-mor.github.io/Gamma-labs-deck/editor/`. הוא קורא את התיקייה Gamma_Content בדרייב דרך סקריפט Google Apps Script (`editor/apps-script.gs`), ושומר את המצגת כקובץ `gamma-deck.json` באותה תיקייה.
 
-- התוכן יושב ב־`content.js` (רשימת `window.DECK`), והמדיה המקודדת ב־`media/`
-- תיקיית הספרייה נקבעת ב־`editor/config.json` (`{"library": "G:\\My Drive\\GammaLabs"}` למשל, אם מתקינים Google Drive for Desktop)
-- דרישות: Python ו־`python -m pip install --user imageio-ffmpeg`
+- לכל תחנה: בחירת תמונה או סרטון מהדרייב, סיבוב, נקודת התחלה ואורך, כותרת, לקוח, מקום, שנה, תיאור, והאם התחנה מוצגת
+- "שמור ופרסם" שומר בדרייב. ה־Action `Build deck from Drive` רץ כל 5 דקות, מוריד מהדרייב את מה שהשתנה, מקודד ל־`media/` וכותב את `content.js`
+- סודות ב־GitHub: `APPS_URL` (כתובת ה־Web app) ו־`APPS_KEY` (קוד הגישה שבסקריפט)
+- אפשר גם לערוך את `content.js` ביד
 
 ## גרסאות
 

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GAMMA.LABS · עורך</title>
+<meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -118,13 +119,25 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
 }
 @media (max-width:760px){ main{grid-template-columns:200px 1fr} .row.three,.row.two{grid-template-columns:1fr} }
 </style>
+<style>
+.stage iframe{width:100%;height:100%;border:0;display:block;transition:transform .25s;background:#000}
+.pending{position:absolute;top:10px;inset-inline-start:10px;background:#fff3cd;color:#6b5200;font-size:12px;padding:4px 9px;border-radius:20px;z-index:2}
+#setup{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:20}
+#setup.on{display:grid}
+#setup .card{width:min(520px,92vw)}
+#setup h2{margin:0 0 6px;font-weight:500}
+#setup p{color:var(--mute);font-size:14px;line-height:1.6;margin:0 0 16px}
+#grid .t .im{background-size:cover}
+#pv .stage{background:#000}
+.dirty #btnPublish{box-shadow:0 0 0 3px #ffd84d}
+</style>
 </head>
 <body>
 <header>
   <div class="brand">GAMMA<b>.LABS</b> · עורך המצגת</div>
   <div class="status" id="status"></div>
-  <button id="btnPreview">תצוגה מקדימה ↗</button>
-  <button class="primary" id="btnPublish">פרסם לאתר</button>
+  <button id="btnSite">צפה באתר ↗</button>
+  <button class="primary" id="btnPublish">שמור ופרסם</button>
 </header>
 <main>
   <nav id="list"></nav>
@@ -134,7 +147,7 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
 <div id="picker">
   <div class="box">
     <div class="top">
-      <strong>בחירת מדיה</strong>
+      <strong>בחירה מהדרייב</strong>
       <div class="crumbs" id="crumbs"></div>
       <button class="close" id="pkClose">סגור ✕</button>
     </div>
@@ -144,30 +157,64 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
   </div>
 </div>
 
+<div id="setup"><div class="card">
+  <h2>חיבור לדרייב</h2>
+  <p>הדביקו את כתובת ה־Web app של הסקריפט ואת קוד הגישה. זה נשמר בדפדפן הזה בלבד.</p>
+  <div class="row"><div><label>כתובת הסקריפט</label><input id="suUrl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec"></div></div>
+  <div class="row"><div><label>קוד גישה</label><input id="suKey" dir="ltr" type="password"></div></div>
+  <button class="primary" id="suGo">התחבר</button> <span id="suMsg" style="font-size:13px;color:var(--bad);margin-inline-start:10px"></span>
+</div></div>
+
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const api = async (url, body) => {
-  const r = await fetch(url, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined);
+const SITE = new URL('../', location.href).href;
+const driveThumb = (id, w = 400) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+const drivePreview = id => `https://drive.google.com/file/d/${id}/preview`;
+const choice = s => `${s.driveId}|${(+s.rotate || 0) % 360}|${+s.start || 0}|${+s.length || 12}`;
+
+/* ---------- connection ---------- */
+(function readHash(){
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('u')) localStorage.gdUrl = h.get('u');
+  if (h.get('k')) localStorage.gdKey = h.get('k');
+  if (location.hash) history.replaceState(null, '', location.pathname);
+})();
+async function call(action, params = {}, body){
+  const u = new URL(localStorage.gdUrl);
+  u.searchParams.set('action', action); u.searchParams.set('key', localStorage.gdKey);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)} : undefined);
   const j = await r.json();
-  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  if (j.error) throw new Error(j.error);
   return j;
-};
-const deckUrl = p => p ? '/deck/' + p : '';
-const thumbUrl = (p, t = .3, w = 320) => `/api/thumb?path=${encodeURIComponent(p)}&t=${t}&w=${w}`;
+}
 
-let S = [], CFG = {}, cur = 0, saveTimer, encTimer;
-
+let S = [], LIVE = {}, cur = 0, dirty = false;
 function status(msg, cls = ''){ const el = $('#status'); el.textContent = msg; el.className = 'status ' + cls; }
+function touch(){ dirty = true; document.body.classList.add('dirty'); status('יש שינויים שלא פורסמו'); }
+addEventListener('beforeunload', e => { if (dirty){ e.preventDefault(); e.returnValue = ''; } });
 
-/* ---------- save ---------- */
-function save(){
-  clearTimeout(saveTimer);
-  status('שומר…');
-  saveTimer = setTimeout(async () => {
-    try { await api('/api/content', {stations:S}); status('נשמר ✓', 'ok'); }
-    catch(e){ status('שמירה נכשלה: ' + e.message, 'bad'); }
-  }, 400);
+async function liveDeck(){
+  const t = await (await fetch(SITE + 'content.js?t=' + Date.now(), {cache:'no-store'})).text();
+  return JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1));
+}
+
+/* ---------- media of a station: the built file if it matches the choice, else the Drive original ---------- */
+function mediaState(s){
+  const live = LIVE[s.id] && LIVE[s.id].media;
+  if (s.source && s.source.driveId){
+    if (live && live.from === choice(s.source)) return {kind:'built', m:live};
+    return {kind:'pending', src:s.source};
+  }
+  const m = s.media || live;
+  return m ? {kind:'built', m} : {kind:'none'};
+}
+function thumbOf(s){
+  const st = mediaState(s);
+  if (st.kind === 'built') return SITE + (st.m.poster || st.m.src);
+  if (st.kind === 'pending') return driveThumb(st.src.driveId, 200);
+  return '';
 }
 
 /* ---------- list ---------- */
@@ -176,10 +223,9 @@ function subtitle(s){ return s.kind === 'event' ? (s.client || 'אירוע') : (
 function renderList(){
   let n = 0;
   $('#list').innerHTML = S.map((s, i) => {
-    const num = s.hidden ? '–' : String(++n).padStart(2, '0');
-    const th = s.media ? `background-image:url('${deckUrl(s.media.poster || s.media.src)}')` : '';
+    const num = s.hidden ? '–' : String(++n).padStart(2, '0'), th = thumbOf(s);
     return `<div class="item ${i === cur ? 'on' : ''} ${s.hidden ? 'hidden' : ''}" data-i="${i}">
-      <span class="num">${num}</span><span class="th" style="${th}"></span>
+      <span class="num">${num}</span><span class="th" style="${th ? `background-image:url('${th}')` : ''}"></span>
       <span class="tt">${esc(title(s))}<small>${esc(subtitle(s))}</small></span>
       <button class="eye ${s.hidden ? 'off' : ''}" data-eye="${i}" title="${s.hidden ? 'מוסתר – לחץ להציג' : 'מוצג – לחץ להסתיר'}">${s.hidden ? '◌' : '●'}</button>
     </div>`;
@@ -187,28 +233,31 @@ function renderList(){
 }
 $('#list').addEventListener('click', e => {
   const eye = e.target.closest('[data-eye]');
-  if (eye){ const s = S[+eye.dataset.eye]; s.hidden = !s.hidden; renderList(); if (+eye.dataset.eye === cur) renderEdit(); save(); return; }
+  if (eye){ const s = S[+eye.dataset.eye]; s.hidden = !s.hidden; touch(); renderAll(); return; }
   if (e.target.id === 'addSt'){
-    S.splice(cur + 1, 0, {id:'st' + Date.now().toString(36), hidden:false, kind:'event', client:'', he:['',''], place:'', year:new Date().getFullYear(), lx:50, side:'r', mode:'hug', ar:.75});
-    cur++; renderAll(); save(); return;
+    S.splice(cur + 1, 0, {id:'st' + Date.now().toString(36), hidden:false, kind:'event', client:'', he:['', ''], place:'', year:new Date().getFullYear(), lx:50, side:'r', mode:'hug', ar:.75});
+    cur++; touch(); renderAll(); return;
   }
   const it = e.target.closest('.item'); if (it){ cur = +it.dataset.i; renderAll(); }
 });
 
-/* ---------- editor ---------- */
+/* ---------- station editor ---------- */
 function field(label, key, val, type = 'text', extra = ''){
   return `<div><label>${label}</label><input data-k="${key}" type="${type}" value="${esc(val)}" ${extra}></div>`;
+}
+function stageHtml(s){
+  const st = mediaState(s);
+  if (st.kind === 'built') return st.m.type === 'video'
+    ? `<video src="${SITE + st.m.src}" poster="${SITE + (st.m.poster || '')}" muted loop autoplay playsinline></video>`
+    : `<img src="${SITE + st.m.src}" alt="">`;
+  if (st.kind === 'pending') return `<span class="pending">יעובד ויעלה לאתר אחרי פרסום</span>
+    <iframe src="${drivePreview(st.src.driveId)}" allow="autoplay" style="transform:rotate(${+st.src.rotate || 0}deg)"></iframe>`;
+  return `<div class="empty">אין מדיה לתחנה הזאת<br>בחר תמונה או סרטון מהדרייב</div>`;
 }
 function renderEdit(){
   const s = S[cur];
   if (!s){ $('#edit').innerHTML = ''; return; }
-  const ev = s.kind === 'event';
-  const rot = (s.source && s.source.rotate) || 0;
-  const m = s.media;
-  const mediaEl = m ? (m.type === 'video'
-      ? `<video src="${deckUrl(m.src)}" poster="${deckUrl(m.poster)}" muted loop autoplay playsinline></video>`
-      : `<img src="${deckUrl(m.src)}" alt="">`)
-    : `<div class="empty">אין מדיה לתחנה הזאת<br>בחר תמונה או סרטון מהספרייה</div>`;
+  const ev = s.kind === 'event', src = s.source && s.source.driveId ? s.source : null;
   $('#edit').innerHTML = `<div class="wrap">
     <div>
       <div class="head">
@@ -240,19 +289,19 @@ function renderEdit(){
     </div>
     <div class="mediabox">
       <div class="card">
-        <div class="stage" id="stage">${mediaEl}<div class="busy" id="busy"><div><div class="spin"></div><span id="busyMsg">מקודד…</span></div></div></div>
+        <div class="stage" id="stage">${stageHtml(s)}</div>
         <div class="tools">
-          <button class="primary" id="pick">בחר מהספרייה</button>
-          <button class="rot" data-rot="-90" title="סובב שמאלה" ${s.source ? '' : 'disabled'}>↺</button>
-          <span class="deg">${rot}°</span>
-          <button class="rot" data-rot="90" title="סובב ימינה" ${s.source ? '' : 'disabled'}>↻</button>
-          ${m ? `<button class="ghost" id="clearMedia" style="margin-inline-start:auto">הסר מדיה</button>` : ''}
+          <button class="primary" id="pick">בחר מהדרייב</button>
+          <button class="rot" data-rot="-90" title="סובב שמאלה" ${src ? '' : 'disabled'}>↺</button>
+          <span class="deg">${src ? (+src.rotate || 0) : 0}°</span>
+          <button class="rot" data-rot="90" title="סובב ימינה" ${src ? '' : 'disabled'}>↻</button>
+          ${mediaState(s).kind !== 'none' ? `<button class="ghost" id="clearMedia" style="margin-inline-start:auto">הסר מדיה</button>` : ''}
         </div>
-        ${s.source && /\.(mp4|mov|m4v|webm)$/i.test(s.source.path) ? `<div class="timing">
-          <div><label>התחלה (שניות)</label><input id="tStart" type="number" min="0" step=".5" value="${s.source.start || 0}"></div>
-          <div><label>אורך (שניות)</label><input id="tLen" type="number" min="2" max="30" step="1" value="${s.source.length || 12}"></div>
+        ${src && src.type === 'video' ? `<div class="timing">
+          <div><label>התחלה (שניות)</label><input id="tStart" type="number" min="0" step=".5" value="${+src.start || 0}"></div>
+          <div><label>אורך (שניות)</label><input id="tLen" type="number" min="2" max="30" step="1" value="${+src.length || 12}"></div>
         </div>` : ''}
-        <div class="src">${s.source ? esc(s.source.path) : (m ? 'המקור לא ידוע – כדי לסובב, בחר את הקובץ מהספרייה' : '')}</div>
+        <div class="src">${src ? esc(src.name || src.driveId) : (mediaState(s).kind === 'built' ? 'כדי לסובב או לחתוך, בחר את הקובץ מהדרייב' : '')}</div>
       </div>
     </div>
   </div>`;
@@ -261,169 +310,130 @@ function renderAll(){ renderList(); renderEdit(); }
 
 $('#edit').addEventListener('input', e => {
   const k = e.target.dataset.k; if (!k) return;
-  const s = S[cur]; let v = e.target.value;
+  const s = S[cur], v = e.target.value;
   if (k === 'he0' || k === 'he1'){ s.he = s.he || ['', '']; s.he[+k[2]] = v; }
   else if (k === 'year') s.year = v ? +v : '';
   else if (k === 'lx'){ s.lx = +v; e.target.previousElementSibling.textContent = `מיקום הקו: ${v}%`; }
-  else if (k === 'ar') s.ar = +v;
+  else if (k === 'ar'){ s.ar = +v; s.arLocked = true; }
   else s[k] = v;
-  if (k === 'he0' || k === 'he1' || k === 'client' || k === 'en') renderList();
-  save();
+  if (['he0', 'he1', 'client', 'en'].includes(k)) renderList();
+  touch();
 });
 $('#edit').addEventListener('change', e => {
   if (e.target.id === 'tStart' || e.target.id === 'tLen'){
-    const s = S[cur]; s.source.start = +$('#tStart').value || 0; s.source.length = +$('#tLen').value || 12;
-    queueEncode(0);
+    const src = S[cur].source; src.start = +$('#tStart').value || 0; src.length = +$('#tLen').value || 12; touch();
   }
 });
 $('#edit').addEventListener('click', e => {
   const s = S[cur], t = e.target;
-  if (t.dataset.kind){ s.kind = t.dataset.kind === 'event' ? 'event' : undefined; if (!s.kind) delete s.kind; if (!s.kind && !s.en) s.en = ''; renderAll(); save(); }
-  else if (t.closest('#vis')){ s.hidden = !s.hidden; renderAll(); save(); }
-  else if (t.dataset.move){ const j = cur + +t.dataset.move; [S[cur], S[j]] = [S[j], S[cur]]; cur = j; renderAll(); save(); }
-  else if (t.id === 'del'){ if (confirm(`למחוק את "${title(s)}"?`)){ S.splice(cur, 1); cur = Math.max(0, cur - 1); renderAll(); save(); } }
+  if (t.dataset.kind){ if (t.dataset.kind === 'event') s.kind = 'event'; else { delete s.kind; s.en = s.en || ''; } touch(); renderAll(); }
+  else if (t.closest('#vis')){ s.hidden = !s.hidden; touch(); renderAll(); }
+  else if (t.dataset.move){ const j = cur + +t.dataset.move; [S[cur], S[j]] = [S[j], S[cur]]; cur = j; touch(); renderAll(); }
+  else if (t.id === 'del'){ if (confirm(`למחוק את "${title(s)}"?`)){ S.splice(cur, 1); cur = Math.max(0, cur - 1); touch(); renderAll(); } }
   else if (t.id === 'pick') openPicker();
-  else if (t.id === 'clearMedia'){ delete s.media; delete s.source; renderAll(); save(); }
+  else if (t.id === 'clearMedia'){ delete s.media; delete s.source; s.mediaRemoved = true; delete LIVE[s.id]; touch(); renderAll(); }
   else if (t.dataset.rot){
-    s.source.rotate = ((s.source.rotate || 0) + +t.dataset.rot + 360) % 360;
-    document.querySelector('.deg').textContent = s.source.rotate + '°';
-    const el = $('#stage video, #stage img');
-    if (el) el.style.transform = `rotate(${(el._r = (el._r || 0) + +t.dataset.rot)}deg)`;
-    queueEncode(900);
+    s.source.rotate = ((+s.source.rotate || 0) + +t.dataset.rot + 360) % 360; delete s.arLocked; touch(); renderAll();
   }
 });
 
-/* ---------- encode ---------- */
-function queueEncode(delay){
-  clearTimeout(encTimer);
-  encTimer = setTimeout(() => encodeStation(cur), delay);
-}
-async function encodeStation(i){
-  const s = S[i], src = s.source; if (!src) return;
-  if (i === cur){ $('#busy')?.classList.add('on'); }
-  status('מקודד את המדיה… (בערך 10–30 שניות)');
-  try {
-    const r = await api('/api/encode', {id:s.id, path:src.path, rotate:src.rotate || 0, start:src.start || 0, length:src.length || 12});
-    s.media = r.media; s.ar = r.ar;
-    status('המדיה מוכנה ✓', 'ok');
-    renderAll(); save();
-  } catch(e){
-    status('הקידוד נכשל: ' + e.message, 'bad');
-    if (i === cur) $('#busy')?.classList.remove('on');
-  }
-}
-
-/* ---------- picker ---------- */
-let pkPath = '', pkSel = null, pkRot = 0;
-function openPicker(){
-  const s = S[cur];
-  pkSel = null; pkRot = 0;
-  const start = s.source ? s.source.path.split('/').slice(0, -1).join('/') : (localStorage.pkPath || '');
-  $('#picker').classList.add('on');
-  browse(start);
-}
+/* ---------- Drive picker ---------- */
+let pkSel = null, pkRot = 0, pkTrail = [];
+function openPicker(){ $('#picker').classList.add('on'); pkSel = null; browse(localStorage.pkFolder || ''); }
 $('#pkClose').onclick = () => { $('#picker').classList.remove('on'); $('#pv').innerHTML = ''; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#picker').classList.contains('on')) $('#pkClose').click(); });
 
-async function browse(path){
+async function browse(folder){
+  $('#grid').innerHTML = `<div class="none">טוען מהדרייב…</div>`;
   let d;
-  try { d = await api('/api/list?path=' + encodeURIComponent(path)); }
-  catch(e){ if (path) return browse(''); $('#grid').innerHTML = `<div class="none">לא נמצאה הספרייה: ${esc(e.message)}</div>`; return; }
-  pkPath = d.path; localStorage.pkPath = pkPath;
-  const parts = pkPath ? pkPath.split('/') : [];
-  $('#crumbs').innerHTML = `<a data-p="">GammaLabs</a>` + parts.map((p, i) => `<span>/</span><a data-p="${esc(parts.slice(0, i + 1).join('/'))}">${esc(p)}</a>`).join('');
+  try { d = await call('list', folder ? {folder} : {}); }
+  catch(e){ if (folder){ localStorage.pkFolder = ''; return browse(''); } $('#grid').innerHTML = `<div class="none">${esc(e.message)}</div>`; return; }
+  localStorage.pkFolder = d.folder.parent ? d.folder.id : '';
+  const at = pkTrail.findIndex(x => x.id === d.folder.id);
+  pkTrail = at >= 0 ? pkTrail.slice(0, at + 1) : (d.folder.parent ? [...pkTrail, d.folder] : [d.folder]);
+  $('#crumbs').innerHTML = pkTrail.map((f, i) => (i ? '<span>/</span>' : '') + `<a data-f="${f.parent ? f.id : ''}">${esc(f.name)}</a>`).join('');
   $('#folders').innerHTML = `<input id="fFilter" placeholder="סינון תיקיות…">` +
-    (pkPath ? `<div class="f up" data-p="${esc(parts.slice(0, -1).join('/'))}">..</div>` : '') +
-    d.dirs.map(f => `<div class="f" data-p="${esc(f.path)}">${esc(f.name)}</div>`).join('');
+    (d.folder.parent ? `<div class="f up" data-f="${d.folder.parent}">..</div>` : '') +
+    d.dirs.map(f => `<div class="f" data-f="${f.id}">${esc(f.name)}</div>`).join('');
   $('#fFilter').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#folders .f:not(.up)').forEach(el => el.style.display = el.textContent.toLowerCase().includes(q) ? '' : 'none'); };
-  $('#grid').innerHTML = d.files.length ? d.files.map(f => `<div class="t" data-p="${esc(f.path)}" data-type="${f.type}">
-      <div class="im" data-src="${thumbUrl(f.path)}"></div>
-      <div class="nm"><span class="badge">${f.type === 'video' ? '▶' : '◼'} ${(f.size / 1048576).toFixed(0)}MB</span>${esc(f.name)}</div></div>`).join('')
+  $('#grid').innerHTML = d.files.length ? d.files.map(f => `<div class="t" data-id="${f.id}" data-type="${f.type}" data-name="${esc(f.name)}" data-dur="${f.duration}">
+      <div class="im" style="background-image:url('${driveThumb(f.id, 320)}')"></div>
+      <div class="nm"><span class="badge">${f.type === 'video' ? '▶ ' + (f.duration ? Math.round(f.duration) + 's' : '') : '◼'}</span>${esc(f.name)}</div></div>`).join('')
     : `<div class="none">${d.dirs.length ? 'בחר תיקייה מהרשימה' : 'אין כאן תמונות או סרטונים'}</div>`;
   $('#grid').scrollTop = 0;
-  lazyThumbs();
-  if (!pkSel) $('#pv').innerHTML = `<div class="hint">לחץ על קובץ כדי לראות אותו כאן.<br>מעבר עם העכבר על סרטון מראה עוד פריימים ממנו.</div>`;
+  if (!pkSel) $('#pv').innerHTML = `<div class="hint">לחץ על קובץ כדי לראות אותו כאן.</div>`;
 }
 document.querySelector('#picker .box').addEventListener('click', e => {
-  const a = e.target.closest('[data-p]');
-  if (!a || a.closest('#grid')) return;
-  browse(a.dataset.p);
-});
-
-let io;
-function lazyThumbs(){
-  io && io.disconnect();
-  io = new IntersectionObserver(es => es.forEach(en => {
-    if (en.isIntersecting){ const el = en.target; el.style.backgroundImage = `url("${el.dataset.src}")`; io.unobserve(el); }
-  }), {root:$('#grid'), rootMargin:'300px'});
-  document.querySelectorAll('#grid .im').forEach(el => io.observe(el));
-}
-let hoverTimer;
-$('#grid').addEventListener('mouseover', e => {
-  const t = e.target.closest('.t[data-type="video"]'); if (!t || t._hov) return;
-  t._hov = true; let k = 0; const ts = [.15, .5, .85, .3], im = t.querySelector('.im');
-  clearInterval(hoverTimer);
-  hoverTimer = setInterval(() => { im.style.backgroundImage = `url("${thumbUrl(t.dataset.p, ts[k++ % 4])}")`; }, 700);
-  t.addEventListener('mouseleave', () => { clearInterval(hoverTimer); t._hov = false; im.style.backgroundImage = `url("${thumbUrl(t.dataset.p)}")`; }, {once:true});
+  const a = e.target.closest('[data-f]'); if (a) browse(a.dataset.f);
 });
 $('#grid').addEventListener('click', e => {
   const t = e.target.closest('.t'); if (!t) return;
   document.querySelectorAll('#grid .t.on').forEach(x => x.classList.remove('on'));
   t.classList.add('on');
-  pkSel = {path:t.dataset.p, type:t.dataset.type}; pkRot = 0;
-  showPreview();
-});
-function showPreview(){
+  pkSel = {driveId:t.dataset.id, type:t.dataset.type, name:t.dataset.name, duration:+t.dataset.dur}; pkRot = 0;
   const v = pkSel.type === 'video';
-  const url = `/api/preview?path=${encodeURIComponent(pkSel.path)}`;
   $('#pv').innerHTML = `
-    <div class="stage" id="pvStage">${v ? `<video id="pvMedia" src="${url}" poster="${thumbUrl(pkSel.path, .3, 640)}" muted loop autoplay playsinline controls></video>` : `<img id="pvMedia" src="${url}" alt="">`}
-      <div class="busy ${v ? 'on' : ''}" id="pvBusy"><div><div class="spin"></div>מכין תצוגה מקדימה…</div></div></div>
-    <div class="tools">
-      <button class="rot" data-prot="-90">↺</button><span class="deg" id="pvDeg">0°</span><button class="rot" data-prot="90">↻</button>
-    </div>
-    ${v ? `<div class="hint">עצור את הסרטון ברגע שממנו הקליפ צריך להתחיל. יילקחו 12 שניות מהנקודה הזאת (אפשר לשנות אחר כך).</div>` : ''}
+    <div class="stage">${v ? `<iframe id="pvMedia" src="${drivePreview(pkSel.driveId)}" allow="autoplay"></iframe>` : `<img id="pvMedia" src="${driveThumb(pkSel.driveId, 1200)}" alt="">`}</div>
+    <div class="tools"><button class="rot" data-prot="-90">↺</button><span class="deg" id="pvDeg">0°</span><button class="rot" data-prot="90">↻</button></div>
+    ${v ? `<div class="timing">
+      <div><label>התחלה (שניות)</label><input id="pvStart" type="number" min="0" step=".5" value="0"></div>
+      <div><label>אורך (שניות)</label><input id="pvLen" type="number" min="2" max="30" step="1" value="${Math.min(12, Math.max(2, Math.floor(pkSel.duration || 12)))}"></div></div>` : ''}
     <button class="primary go" id="pvGo">השתמש בזה לתחנה</button>
-    <div class="src">${esc(pkSel.path)}</div>`;
-  const m = $('#pvMedia');
-  if (v){ const done = () => $('#pvBusy').classList.remove('on'); m.addEventListener('loadeddata', done); m.addEventListener('error', done); }
-}
+    <div class="src">${esc(pkSel.name)}</div>`;
+});
 $('#pv').addEventListener('click', e => {
   if (e.target.dataset.prot){
     pkRot = (pkRot + +e.target.dataset.prot + 360) % 360;
-    $('#pvDeg').textContent = pkRot + '°';
-    const m = $('#pvMedia'); m._r = (m._r || 0) + +e.target.dataset.prot; m.style.transform = `rotate(${m._r}deg)`;
+    $('#pvDeg').textContent = pkRot + '°'; $('#pvMedia').style.transform = `rotate(${pkRot}deg)`;
   }
   if (e.target.id === 'pvGo'){
-    const s = S[cur], m = $('#pvMedia');
-    const start = pkSel.type === 'video' && m && m.currentTime ? Math.max(0, Math.round(m.currentTime * 2) / 2) : 0;
-    s.source = {path:pkSel.path, rotate:pkRot, start, length:(s.source && s.source.length) || 12};
-    $('#pkClose').click();
-    renderEdit();
-    encodeStation(cur);
+    const s = S[cur], v = pkSel.type === 'video';
+    s.source = {driveId:pkSel.driveId, name:pkSel.name, type:pkSel.type, rotate:pkRot,
+                start:v ? (+$('#pvStart').value || 0) : 0, length:v ? (+$('#pvLen').value || 12) : 0};
+    delete s.media; delete s.mediaRemoved; delete s.arLocked;
+    $('#pkClose').click(); touch(); renderAll();
   }
 });
 
-/* ---------- top buttons ---------- */
-$('#btnPreview').onclick = () => window.open('/deck/index.html', '_blank');
+/* ---------- publish ---------- */
+$('#btnSite').onclick = () => window.open(SITE, '_blank');
 $('#btnPublish').onclick = async () => {
-  const b = $('#btnPublish'); b.disabled = true; status('מפרסם לאתר…');
+  const b = $('#btnPublish'); b.disabled = true; status('שומר בדרייב…');
   try {
-    clearTimeout(saveTimer);
-    const r = await api('/api/publish', {stations:S});
-    if (r.ok) status('פורסם ✓  האתר מתעדכן תוך דקה', 'ok');
-    else status('הפרסום נכשל: ' + r.log.join(' | '), 'bad');
-    if (r.ok && confirm('פורסם. לפתוח את האתר?')) window.open(r.site, '_blank');
-  } catch(e){ status('הפרסום נכשל: ' + e.message, 'bad'); }
+    const r = await call('save', {}, {deck:S});
+    dirty = false; document.body.classList.remove('dirty');
+    const pend = S.filter(s => mediaState(s).kind === 'pending').length;
+    status(r.build === 'started'
+      ? `נשמר ✓ האתר מתעדכן עכשיו${pend ? ` (${pend} קבצים לעיבוד)` : ''}, כמה דקות`
+      : `נשמר ✓ האתר יתעדכן אוטומטית תוך כ־10 דקות${pend ? ` (${pend} קבצים לעיבוד)` : ''}`, 'ok');
+  } catch(e){ status('השמירה נכשלה: ' + e.message, 'bad'); }
   b.disabled = false;
 };
 
-(async () => {
-  const d = await api('/api/content');
-  S = d.stations; CFG = d.config;
-  renderAll();
-  status('ספרייה: ' + CFG.library);
-})();
+/* ---------- start ---------- */
+async function start(){
+  if (!localStorage.gdUrl || !localStorage.gdKey){ $('#setup').classList.add('on'); return; }
+  status('טוען מהדרייב…');
+  try {
+    const [d, live] = await Promise.all([call('deck'), liveDeck()]);
+    LIVE = Object.fromEntries(live.map(s => [s.id, s]));
+    S = d.deck || live.map(s => ({...s}));
+    renderAll();
+    status(d.deck ? 'מחובר לדרייב ✓' : 'מחובר לדרייב ✓ (נטען מהאתר; השמירה הראשונה תיצור את הקובץ בדרייב)', 'ok');
+    setInterval(async () => {   // pick up built media while the editor is open
+      try { const l = await liveDeck(); LIVE = Object.fromEntries(l.map(s => [s.id, s])); if (!document.querySelector('#picker.on')) renderList(); } catch(_){}
+    }, 60000);
+  } catch(e){
+    status('החיבור נכשל: ' + e.message, 'bad');
+    if (/unauthorized/.test(e.message)) $('#setup').classList.add('on');
+  }
+}
+$('#suGo').onclick = () => {
+  const u = $('#suUrl').value.trim(), k = $('#suKey').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){ $('#suMsg').textContent = 'הכתובת צריכה להיגמר ב־/exec'; return; }
+  localStorage.gdUrl = u; localStorage.gdKey = k; $('#setup').classList.remove('on'); start();
+};
+start();
 </script>
 </body>
 </html>
