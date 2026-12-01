@@ -158,6 +158,19 @@ body{
   font-size:clamp(38px,4.3vw,70px);line-height:1.02;letter-spacing:-.01em;
 }
 .title span{display:block}
+/* event stations: who it was for, with room for their mark */
+.client{
+  display:flex;align-items:center;gap:14px;margin-top:clamp(18px,2.4vw,30px);
+  font-size:clamp(15px,1.35vw,20px);font-weight:500;letter-spacing:.01em;
+}
+.logo{
+  flex:none;display:grid;place-items:center;width:46px;height:46px;
+  border:1px dashed var(--hair);border-radius:50%;
+  font-size:9px;font-weight:400;color:var(--ink-soft);
+}
+.logo.has{width:auto;height:46px;max-width:140px;border:0;border-radius:0}
+.logo img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.client + .title{margin-top:clamp(12px,1.5vw,20px)}
 .body{margin:0;max-width:30ch;font-size:clamp(16px,1.25vw,19px);line-height:1.6;text-wrap:pretty}
 .meta{
   display:flex;gap:clamp(18px,2.2vw,34px);margin:clamp(22px,2.6vw,36px) 0 0;
@@ -245,7 +258,7 @@ body{
 
 <header class="bar">
   <a href="#top" dir="ltr"><span class="lt">GAMMA</span><span class="bd">.LABS</span></a>
-  <span class="count"><span class="lab" id="lab"></span><span><b id="cur">00</b> / 10</span></span>
+  <span class="count"><span class="lab" id="lab"></span><span><b id="cur">00</b> / <span id="tot">00</span></span></span>
 </header>
 
 <nav class="moods" aria-label="צבעוניות">
@@ -259,7 +272,7 @@ body{
   <div class="hero-top"><span>Art</span><span>Motion</span><span>Technology</span></div>
   <h1 class="wordmark"><span class="lt">GAMMA</span><span class="bd">.LABS</span></h1>
   <div class="hero-foot">
-    <p>תיק יכולות · עשרה פרויקטים</p>
+    <p>תיק יכולות · אירועים ועבודות נבחרות</p>
     <p>סטודיו לאמנות, תנועה וטכנולוגיה</p>
   </div>
 </section>
@@ -302,14 +315,21 @@ body{
 <script>
 (() => {
   /* ------------------------------------------------------------------
-     CONTENT — one entry per slide. To drop in real material, fill
-     project / client / year and set media: {type:'image'|'video', src:'…'}.
+     CONTENT — one entry per station, in order. Two kinds:
+       event      = a real job: client, he:[light line, bold line], optional logo:'…' (image src), body, place, year
+       capability = what the studio does: en, he, body, optional project / client / year
+     Either kind takes media: {type:'image'|'video', src:'…'}. Delete an entry to drop a station.
      lx   = where the line stands on this slide (% of width)
      side = which side of the line the text opens on ('l' | 'r')
      mode = 'hug' opens out of the line, 'far' travels in from the right edge
      ar   = media frame aspect ratio (width / height)
      ------------------------------------------------------------------ */
   const SLIDES = [
+    {kind:'event', client:'משרד המורשת',      he:['הרודיון','בורות המים'], place:'הרודיון', lx:50, side:'r', mode:'far', ar:.8},
+    {kind:'event', client:'הסתדרות העובדים',  he:['מצדיעים','לכוחות הביטחון'],      lx:38, side:'l', mode:'hug', ar:1.6},
+    {kind:'event', client:'קק״ל',             he:['ערב','גאלה'],                    lx:62, side:'r', mode:'hug', ar:1.6},
+    {kind:'event', client:'ארגון עובדי צה״ל', he:['אירוע','שנתי'],                  lx:50, side:'l', mode:'hug', ar:1},
+
     {en:'Projection Mapping',      he:['מיפוי','הקרנה'],        lx:50, side:'r', mode:'far', ar:.8,
      body:'אור שמקבל את צורת המבנה. חזיתות, חללים ואובייקטים הופכים למסך אחד מדויק.'},
     {en:'Interactive Installation', he:['מיצב','אינטראקטיבי'],   lx:38, side:'l', mode:'hug', ar:1.6,
@@ -343,28 +363,31 @@ body{
     const media = s.media
       ? (s.media.type === 'video'
           ? `<video class="src" src="${s.media.src}" muted loop playsinline autoplay></video>`
-          : `<img class="src" src="${s.media.src}" alt="${s.project || s.en}">`)
+          : `<img class="src" src="${s.media.src}" alt="${s.project || s.client || s.en}">`)
       : `<canvas class="src" data-n="${n}" data-ar="${s.ar}"></canvas>`;
-    const cap = s.media ? (s.project || '') : 'מקום לווידאו או לתמונה';
+    const ev = s.kind === 'event';
+    const en = ev ? 'Event' : s.en;
+    const cap = s.media ? (ev ? s.client : (s.project || '')) : 'מקום לווידאו או לתמונה';
+    const client = ev ? `
+          <div class="client rv ${txtDir}" data-d=".05"><span class="logo${s.logo ? ' has' : ''}">${s.logo ? `<img src="${s.logo}" alt="${s.client}">` : 'לוגו'}</span><span>${s.client}</span></div>` : '';
+    const meta = ev
+      ? `<div><dt>מקום</dt><dd>${s.place || '—'}</dd></div><div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>`
+      : `<div><dt>פרויקט</dt><dd>${s.project || '—'}</dd></div><div><dt>לקוח</dt><dd>${s.client || '—'}</dd></div><div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>`;
     const sec = document.createElement('section');
     sec.className = `sec slide side-${s.side} ${far ? 'far' : 'hug'}`;
     sec.id = 's' + pad(n);
     sec.dataset.lx = s.lx;
-    sec.dataset.en = s.en;
+    sec.dataset.en = s.kind === 'event' ? 'Event' : s.en;
     sec.style.setProperty('--lx', s.lx);
     sec.style.setProperty('--ar', s.ar);
     sec.innerHTML = `
       <div class="cell txtcell grp">
         <div class="txt">
           <i class="tick" data-d="0"></i>
-          <div class="eyebrow rv ${txtDir}" data-d="0"><span class="en">${s.en}</span><span class="num">${pad(n)}</span></div>
-          <h2 class="title rv ${txtDir}" data-d=".08"><span class="lt">${s.he[0]}</span><span class="bd">${s.he[1]}</span></h2>
-          <p class="body rv ${txtDir}" data-d=".2">${s.body}</p>
-          <dl class="meta rv ${txtDir}" data-d=".32">
-            <div><dt>פרויקט</dt><dd>${s.project || '—'}</dd></div>
-            <div><dt>לקוח</dt><dd>${s.client || '—'}</dd></div>
-            <div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>
-          </dl>
+          <div class="eyebrow rv ${txtDir}" data-d="0"><span class="en">${en}</span><span class="num">${pad(n)}</span></div>${client}
+          <h2 class="title rv ${txtDir}" data-d=".1"><span class="lt">${s.he[0]}</span><span class="bd">${s.he[1]}</span></h2>
+          ${s.body ? `<p class="body rv ${txtDir}" data-d=".2">${s.body}</p>` : ''}
+          <dl class="meta rv ${txtDir}" data-d=".32">${meta}</dl>
         </div>
       </div>
       <div class="cell medcell grp">
@@ -404,6 +427,7 @@ body{
     }
     ctx.putImageData(img, 0, 0);
   }
+  document.getElementById('tot').textContent = pad(SLIDES.length);
   const plates = [...document.querySelectorAll('canvas[data-n]')];
   function nextPlate(i){ if (i < plates.length){ plate(plates[i]); setTimeout(() => nextPlate(i + 1), 0); } else if (ready){ frames.forEach(F => F.lastP = -1); render(v); } }
   setTimeout(() => nextPlate(0), 0);
