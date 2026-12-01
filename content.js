@@ -56,12 +56,20 @@ window.DECK = [
     "side": "r",
     "mode": "hug",
     "ar": 0.75,
+    "source": {
+      "driveId": "1iO6jfaakiJC9mTmktcaPa5HDjaDb0MX4",
+      "name": "VID_20261201_100633_336.mp4",
+      "type": "video",
+      "rotate": 0,
+      "start": 0,
+      "length": 12
+    },
     "media": {
       "type": "video",
-      "src": "media/kkl.mp4",
-      "poster": "media/kkl.jpg"
-    },
-    "source": null
+      "src": "media/kkl-57b8ab9e.mp4",
+      "poster": "media/kkl-57b8ab9e.jpg",
+      "from": "1iO6jfaakiJC9mTmktcaPa5HDjaDb0MX4|0|0|12"
+    }
   },
   {
     "id": "station04",
