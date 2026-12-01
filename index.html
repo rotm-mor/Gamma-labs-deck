@@ -9,8 +9,9 @@
 :root{
   /* layout: one spine line runs the whole document; every slide hinges open from it,
      text to one side, media to the other. Light/bold word pairs carry the type.
-     depth: far colour haze (0.12x) > a pool of Chladni figure that travels with the tip of the line
-     (deep soft plane 0.12x + near plane 0.45x that racks into focus only between slides) > content (1x). */
+     depth: far colour haze (0.12x) > sand: a Chladni figure made of grains that belongs to each section
+     (0.35x) and re-forms into the next one while you travel > content (1x).
+     sand also runs down the line, and sprays out of its tip to develop each image grain by grain. */
   --paper:#F4F2EC;
   --ink:#121211;
   --ink-soft:#5F5D58;
@@ -51,7 +52,8 @@ body{
   background:radial-gradient(closest-side,var(--haze-a),transparent);
 }
 .haze i:nth-child(even){background:radial-gradient(closest-side,var(--haze-b),transparent)}
-#field{position:absolute;left:0;top:0;will-change:transform}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .grain{position:absolute;inset:0;opacity:.55}
 
 /* ---------- the line ---------- */
@@ -170,11 +172,15 @@ body{
 .far .tick{display:none}
 
 .media{margin:0;width:min(100%,calc(62vh*var(--ar)));width:min(100%,calc(62svh*var(--ar)));direction:rtl}
-.frame{aspect-ratio:var(--ar);background:var(--plate);overflow:hidden}
+.frame{position:relative;aspect-ratio:var(--ar);overflow:hidden}
 .frame>*{
-  display:block;width:100%;height:100%;object-fit:cover;
-  transform:translate3d(0,calc(var(--py,0)*-4%),0) scale(calc(1.2 - var(--p,1)*.08));
+  position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;
+  transform:translate3d(0,calc(var(--py,0)*-4%),0) scale(1.12);
 }
+/* data-s: 0 = not yet reached, 1 = being developed by sand (mask canvas shows), 2 = fully open (real media shows) */
+.frame[data-s="0"]>*{visibility:hidden}
+.frame[data-s="1"]>.src{visibility:hidden}
+.frame[data-s="2"]>.mask{visibility:hidden}
 .media figcaption{
   display:flex;justify-content:space-between;gap:16px;margin-top:12px;
   font-size:11px;color:var(--ink-soft);
@@ -232,7 +238,7 @@ body{
   <div class="haze" id="haze">
     <i style="left:78%;top:8%"></i><i style="left:16%;top:34%"></i><i style="left:72%;top:61%"></i><i style="left:22%;top:88%"></i>
   </div>
-  <canvas id="field"></canvas>
+  <canvas id="bg"></canvas>
   <div class="grain" id="grain"></div>
 </div>
 
@@ -279,6 +285,8 @@ body{
     <p class="slot rv from-right" data-d=".3">פרטי קשר · יתווספו כאן</p>
   </div>
 </section>
+
+<canvas id="fx" aria-hidden="true"></canvas>
 
 <svg id="line" aria-hidden="true">
   <defs>
@@ -333,9 +341,9 @@ body{
     const medDir = s.side === 'l' ? 'from-left' : 'from-right';
     const media = s.media
       ? (s.media.type === 'video'
-          ? `<video src="${s.media.src}" muted loop playsinline autoplay></video>`
-          : `<img src="${s.media.src}" alt="${s.project || s.en}">`)
-      : `<canvas data-n="${n}" data-ar="${s.ar}"></canvas>`;
+          ? `<video class="src" src="${s.media.src}" muted loop playsinline autoplay></video>`
+          : `<img class="src" src="${s.media.src}" alt="${s.project || s.en}">`)
+      : `<canvas class="src" data-n="${n}" data-ar="${s.ar}"></canvas>`;
     const cap = s.media ? (s.project || '') : 'מקום לווידאו או לתמונה';
     const sec = document.createElement('section');
     sec.className = `sec slide side-${s.side} ${far ? 'far' : 'hug'}`;
@@ -360,7 +368,7 @@ body{
       </div>
       <div class="cell medcell grp">
         <figure class="media">
-          <div class="frame rv door ${medDir}" data-d=".04">${media}</div>
+          <div class="frame" data-s="2">${media}<canvas class="mask"></canvas></div>
           <figcaption class="rv ${medDir}" data-d=".36"><span>FIG. ${pad(n)} · MODE ${n}·${n + 2}</span><span>${cap}</span></figcaption>
         </figure>
       </div>`;
@@ -396,7 +404,8 @@ body{
     ctx.putImageData(img, 0, 0);
   }
   const plates = [...document.querySelectorAll('canvas[data-n]')];
-  (function next(i){ if (i < plates.length){ plate(plates[i]); setTimeout(() => next(i + 1), 0); } })(0);
+  function nextPlate(i){ if (i < plates.length){ plate(plates[i]); setTimeout(() => nextPlate(i + 1), 0); } else if (ready){ frames.forEach(F => F.lastP = -1); render(v); } }
+  setTimeout(() => nextPlate(0), 0);
 
   /* ---------- paper grain (seeded, static) ---------- */
   (function(){
@@ -409,11 +418,11 @@ body{
 
   /* ---------- colour moods ---------- */
   const MOODS = {
-    // tints / a = [deep plane, near plane]
-    uv:       {tints: [[108, 76, 255], [140, 104, 255]], a: [.07, .10]},
-    spectrum: {tints: null, a: [.07, .10]},
-    refract:  {tints: [[255, 150, 60], [60, 110, 255]], a: [.08, .11]},
-    dark:     {tints: [[150, 125, 255], [125, 150, 255]], a: [.12, .17]}
+    // two grain colours per mood
+    uv:       {tints: [[96, 70, 230], [136, 104, 244]]},
+    spectrum: {tints: null},
+    refract:  {tints: [[232, 128, 44], [58, 104, 240]]},
+    dark:     {tints: [[166, 146, 255], [130, 160, 255]], gain: 1.3}
   };
   const root = document.documentElement;
   let mood = 'uv';
@@ -430,13 +439,41 @@ body{
   const cdr = document.getElementById('cdr'), crr = document.getElementById('crr');
   const bar = document.querySelector('.bar'), curEl = document.getElementById('cur'), labEl = document.getElementById('lab');
   const haze = document.getElementById('haze');
-  const field = document.getElementById('field'), fctx = field.getContext('2d');
+  const bg = document.getElementById('bg'), bctx = bg.getContext('2d');
+  const fxc = document.getElementById('fx'), fx = fxc.getContext('2d');
   const RL = 64;                       // runner length, px
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = t => 1 - Math.pow(1 - t, 3);
   let W = 0, vh = 0, docH = 0, mobile = false, secs = [], groups = [], pels = [], yStart = 0, yEnd = 0, lastKey = '';
-  const FN = 320;
-  let segs = [], Rmax = 0, fimg = null, d2 = null, tabs = null, lastHue = -1;
+  let segs = [], frames = [], dpr = 1, ink = '#121211', ready = false, lastHue = -1;
+
+  /* ---------- sand ---------- */
+  const K = innerWidth < 800 ? 1500 : 2800;          // grains in the background figure
+  const HOMES = {};                                  // per Chladni mode: where grains come to rest (unit plate, centred)
+  function homes(n){
+    if (HOMES[n]) return HOMES[n];
+    const m = n + 2, rng = mulberry32(77 + n * 131), PI = Math.PI, pts = [];
+    const sig = .012 * PI * Math.hypot(n, m) * .6, inv = 1 / (sig * sig);
+    let guard = 0;
+    while (pts.length < K && guard++ < 3e6){
+      const u = rng(), q = rng(), dx = u - .5, dy = q - .5, r2 = (dx * dx + dy * dy) * 4;
+      if (r2 >= 1) continue;
+      const fall = 1 - r2;                           // the figure thins out toward the rim of the plate
+      const f = Math.cos(n * PI * u) * Math.cos(m * PI * q) - Math.cos(m * PI * u) * Math.cos(n * PI * q);
+      if (rng() < Math.exp(-f * f * inv) * fall * fall + .004 * fall) pts.push([dx, dy]);
+    }
+    for (let i = 0; pts.length < K; i++) pts.push(pts.length ? pts[i % pts.length] : [0, 0]);
+    pts.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));   // grains keep their bearing between figures
+    const out = new Float32Array(K * 2);
+    pts.forEach((pt, i) => { out[i * 2] = pt[0]; out[i * 2 + 1] = pt[1]; });
+    return HOMES[n] = out;
+  }
+  const gDel = new Float32Array(K), gSw = new Float32Array(K), gSz = new Float32Array(K);
+  (function(){ const r = mulberry32(31337); for (let i = 0; i < K; i++){ gDel[i] = r() * .35; gSw[i] = (r() - .5) * .44; gSz[i] = r() < .3 ? 1.6 : 1; } })();
+  const SN = 70;                                     // grains running down the line
+  const sPh = new Float32Array(SN), sK = new Float32Array(SN), sLane = new Float32Array(SN), sSz = new Float32Array(SN);
+  (function(){ const r = mulberry32(2024); for (let i = 0; i < SN; i++){ sPh[i] = r(); sK[i] = .25 + r() * .65; sLane[i] = (r() - .5) * (r() < .25 ? 30 : 11); sSz[i] = r() < .25 ? 2 : 1.2; } })();
+  const FL = .1;                                     // share of a reveal a grain spends in flight
 
   function measure(){
     W = root.clientWidth; vh = window.innerHeight; mobile = W < 800;
@@ -453,7 +490,7 @@ body{
       if (g.dataset.at != null) anchor = sec.offsetTop + (+g.dataset.at) * sec.offsetHeight;
       else if (mobile && sec.classList.contains('slide')) anchor = g.getBoundingClientRect().top + sy - .25 * vh;
       else anchor = sec.offsetTop + .16 * vh;
-      return {anchor, last: -1, els: [...g.querySelectorAll('[data-d]')].map(el => ({el, d: +el.dataset.d}))};
+      return {el: g, anchor, last: -1, els: [...g.querySelectorAll('[data-d]')].map(el => ({el, d: +el.dataset.d}))};
     });
     pels = [...document.querySelectorAll('.txt,.frame')].map(el => {
       const r = el.getBoundingClientRect();
@@ -494,16 +531,36 @@ body{
     pTrack.setAttribute('d', d); pDrawn.setAttribute('d', d); pRunner.setAttribute('d', d);
     cdr.setAttribute('width', W); crr.setAttribute('width', W); crr.setAttribute('height', RL);
     haze.style.height = (vh + .12 * Math.max(0, docH - vh)) + 'px';
-    Rmax = Math.min(Math.max(W, vh) * .3, Math.min(W, vh) * .62);
-    field.width = field.height = FN;
-    field.style.width = field.style.height = (2 * Rmax) + 'px';
-    fimg = fctx.createImageData(FN, FN);
-    d2 = new Float32Array(FN * FN);
-    for (let y = 0, i = 0; y < FN; y++) for (let x = 0; x < FN; x++, i++){
-      const dx = (x + .5 - FN / 2) / (FN / 2), dy = (y + .5 - FN / 2) / (FN / 2);
-      d2[i] = dx * dx + dy * dy;
-    }
-    tabs = [0, 1].map(() => ({xs: [0, 1, 2, 3].map(() => new Float32Array(FN)), ys: [0, 1, 2, 3].map(() => new Float32Array(FN))}));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const c of [bg, fxc]){ c.width = Math.round(W * dpr); c.height = Math.round(vh * dpr); }
+    // which figure each section rests on, how present it is, and where its plate is centred
+    const cyc = [3, 1, 4, 2]; let si = 0;
+    secs.forEach(sc => {
+      if (sc.isSlide){ sc.mode = cyc[si++ % 4]; sc.ba = .26; sc.px = mobile ? W / 2 : sc.x; }
+      else if (sc.el.classList.contains('team')){ sc.mode = 2; sc.ba = .34; sc.px = sc.x; }
+      else if (sc.el.classList.contains('outro')){ sc.mode = 2; sc.ba = .5; sc.px = sc.x; }
+      else { sc.mode = 1; sc.ba = .55; sc.px = sc.x; }
+      homes(sc.mode);
+    });
+    // media frames: a jittered grid of grains, each with the moment it lands
+    const anchorOf = new Map(groups.map(g => [g.el, g.anchor]));
+    frames = [...document.querySelectorAll('.frame')].map((el, idx) => {
+      const r = el.getBoundingClientRect(), w = r.width, h = r.height, left = r.left + window.scrollX, top = r.top + sy;
+      const sc = secs.find(q => q.el === el.closest('.sec'));
+      const lineRight = left + w / 2 < sc.x;
+      const g = clamp(Math.sqrt(w * h / (mobile ? 2000 : 3600)), 5, 12), cols = Math.ceil(w / g), rows = Math.ceil(h / g), n = cols * rows;
+      const gx = new Float32Array(n), gy = new Float32Array(n), th = new Float32Array(n), bl = new Float32Array(n);
+      const rng = mulberry32(900 + idx * 53);
+      for (let rr = 0, i = 0; rr < rows; rr++) for (let cc = 0; cc < cols; cc++, i++){
+        gx[i] = (cc + .5 + (rng() - .5) * .8) * g; gy[i] = (rr + .5 + (rng() - .5) * .8) * g;
+        const dn = .8 * (lineRight ? w - gx[i] : gx[i]) / w + .2 * gy[i] / h;
+        th[i] = .04 + .6 * clamp(dn) + .12 * rng(); bl[i] = (rng() - .5) * .44;
+      }
+      const mask = el.querySelector('.mask'), k = Math.min(dpr, 1.5);
+      mask.width = Math.max(1, Math.round(w * k)); mask.height = Math.max(1, Math.round(h * k));
+      return {el, src: el.querySelector('.src'), mask, mctx: mask.getContext('2d'), k, left, top, w, h, g, n, gx, gy, th, bl,
+              anchor: anchorOf.get(el.closest('.grp')), pel: pels.find(q => q.el === el), state: -1, lastP: -1};
+    });
     lastKey = ''; lastHue = -1;
   }
 
@@ -520,27 +577,25 @@ body{
     }
     return segs.length ? segs[segs.length - 1].x0 : W / 2;
   }
-  /* 0 while a section fills the screen (reading), 1 midway between two sections (travelling) */
-  function travel(v){
-    let dmin = Infinity;
-    for (const sc of secs){
-      const a = sc.top, b = Math.max(sc.top, sc.top + sc.h - vh);
-      const dd = v < a ? a - v : v > b ? v - b : 0;
-      if (dd < dmin) dmin = dd;
-    }
-    const x = clamp(dmin / (vh * .5));
-    return x * x * (3 - 2 * x);
-  }
-  /* The Chladni figure is no longer a wallpaper: it is a pool that rides the tip of the line and
-     fades out radially. A deep, soft plane is always faintly there; a near plane swells, sharpens
-     and passes faster only while travelling between slides, then dissolves when there is text to read. */
-  function drawField(v, tip){
-    const M = MOODS[mood], t = clamp(v / Math.max(1, docH - vh));
-    const tau = reduce ? 0 : travel(v);
+  /* Background: each section owns a Chladni figure made of grains, hanging deeper than the page (0.35x).
+     Travelling between two sections, every grain leaves its place in one figure and arcs to its place in the next. */
+  function drawBg(v){
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bctx.clearRect(0, 0, W, vh);
+    let i = 0;
+    for (let j = 0; j < secs.length; j++) if (secs[j].top <= v + .5) i = j;
+    const A = secs[i], B = secs[Math.min(i + 1, secs.length - 1)];
+    const restEnd = Math.max(A.top, A.top + A.h - vh);
+    let e = B === A ? 0 : clamp((v - restEnd) / Math.max(1, B.top - restEnd));
+    if (reduce) e = e < .5 ? 0 : 1;
+    const S = Math.min(W, vh) * .95, PAR = reduce ? 0 : .35;
+    const ax0 = A.px, ay0 = vh * .5 - PAR * Math.max(0, v - restEnd);
+    const bx0 = B.px, by0 = vh * .5 + PAR * Math.max(0, B.top - v);
+    const UA = HOMES[A.mode], UB = HOMES[B.mode], M = MOODS[mood];
     let tints = M.tints;
     if (mood === 'spectrum'){
-      const h = ((30 - t * 150) % 360 + 360) % 360;
-      tints = [hsl(h, .85, .6), hsl((h + 320) % 360, .85, .62)];
+      const t = clamp(v / Math.max(1, docH - vh)), h = ((30 - t * 150) % 360 + 360) % 360;
+      tints = [hsl(h, .8, .52), hsl((h + 320) % 360, .8, .56)];
       if (Math.abs(h - lastHue) > .5){
         lastHue = h;
         const a = hsl(h, .9, .64), b = hsl((h + 320) % 360, .9, .7);
@@ -548,43 +603,74 @@ body{
         root.style.setProperty('--haze-b', `rgba(${b[0]},${b[1]},${b[2]},.14)`);
       }
     }
-    const R = Rmax * (.62 + .38 * tau), kR = (Rmax / R) * (Rmax / R), D = 2 * Rmax;
-    const cx = lineX(tip), cy = tip - target;
-    field.style.transform = `translate3d(${(cx - Rmax).toFixed(1)}px,${(cy - Rmax).toFixed(1)}px,0)`;
-    const k = 1 + 3 * t, a = Math.min(3, Math.floor(k)), fr = k - a, w = fr * fr * (3 - 2 * fr), PI = Math.PI;
-    const drift = reduce ? 0 : v;
-    const layers = [
-      {unit: D * 1.1, rate: .12, j: 0, sig: .22, al: M.a[0] * (1 - .5 * tau), c: tints[0]},
-      {unit: D * .6 * (.85 + .3 * tau), rate: .45, j: 1, sig: .5 - .44 * Math.pow(tau, .7), al: M.a[1] * Math.pow(tau, 1.3), c: tints[1]}
-    ].filter(l => l.al > .002);
-    layers.forEach((l, li) => {
-      const T = tabs[li];
-      for (let x = 0; x < FN; x++){
-        const u = (cx + ((x + .5) / FN - .5) * D - W / 2) / l.unit + .5;
-        for (let i = 0; i < 4; i++) T.xs[i][x] = Math.cos((a + l.j + i) * PI * u);
+    bctx.globalAlpha = clamp((A.ba + (B.ba - A.ba) * e + .2 * Math.sin(Math.PI * e)) * (M.gain || 1));
+    for (let pass = 0; pass < 2; pass++){
+      const c = tints[pass];
+      bctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+      for (let k = pass; k < K; k += 2){
+        let ek = clamp((e - gDel[k]) / .65); ek = ek * ek * (3 - 2 * ek);
+        const ax = ax0 + UA[k * 2] * S, ay = ay0 + UA[k * 2 + 1] * S, bx = bx0 + UB[k * 2] * S, by = by0 + UB[k * 2 + 1] * S;
+        const sw = gSw[k] * Math.sin(Math.PI * ek), z = gSz[k];
+        bctx.fillRect(ax + (bx - ax) * ek - (by - ay) * sw, ay + (by - ay) * ek + (bx - ax) * sw, z, z);
       }
-      for (let y = 0; y < FN; y++){
-        const q = (cy + ((y + .5) / FN - .5) * D - vh / 2 + l.rate * drift) / l.unit + .5;
-        for (let i = 0; i < 4; i++) T.ys[i][y] = Math.cos((a + l.j + i) * PI * q);
-      }
-      l.inv = 1 / (l.sig * l.sig);
-    });
-    const d = fimg.data, L = layers.length;
-    let p = 0, i = 0;
-    for (let y = 0; y < FN; y++) for (let x = 0; x < FN; x++, i++, p += 4){
-      const dn = d2[i] * kR;
-      if (dn >= 1){ d[p + 3] = 0; continue; }
-      const m = (1 - dn) * (1 - dn);
-      let r = 0, g = 0, b = 0, ws = 1e-6, keep = 1;
-      for (let li = 0; li < L; li++){
-        const l = layers[li], xs = tabs[li].xs, ys = tabs[li].ys;
-        const f = (1 - w) * (xs[0][x] * ys[2][y] - xs[2][x] * ys[0][y]) + w * (xs[1][x] * ys[3][y] - xs[3][x] * ys[1][y]);
-        const bnd = Math.exp(-f * f * l.inv) * l.al, c = l.c;
-        r += c[0] * bnd; g += c[1] * bnd; b += c[2] * bnd; ws += bnd; keep *= 1 - bnd * m;
-      }
-      d[p] = r / ws; d[p + 1] = g / ws; d[p + 2] = b / ws; d[p + 3] = (1 - keep) * 255;
     }
-    fctx.putImageData(fimg, 0, 0);
+    bctx.globalAlpha = 1;
+  }
+
+  /* Sand running down the line toward its tip. */
+  function drawStream(v, tip){
+    const Lt = vh * .55;
+    fx.fillStyle = ink;
+    for (let j = 0; j < SN; j++){
+      const off = (((sPh[j] * Lt + v * sK[j]) % Lt) + Lt) % Lt, y = tip - Lt + off;
+      if (y < yStart) continue;
+      const x = lineX(y) + sLane[j] + Math.sin(y * .013 + j) * 2.5, z = sSz[j];
+      fx.globalAlpha = Math.min(1, off / (Lt * .25)) * .6;
+      fx.fillRect(x - z / 2, y - target - z / 2, z, z);
+    }
+    fx.globalAlpha = 1;
+  }
+
+  /* An image is developed by sand: each grain flies out of the tip of the line, lands, and the picture
+     blooms outward from where it landed until the grains have merged into the whole frame. */
+  function drawMask(F, P){
+    const c = F.mctx;
+    c.setTransform(F.k, 0, 0, F.k, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    c.clearRect(0, 0, F.w, F.h);
+    c.fillStyle = '#000';
+    c.beginPath();
+    for (let i = 0; i < F.n; i++){
+      const t = P - F.th[i];
+      if (t <= 0) continue;
+      const q = Math.min(1, t / .22), rr = F.g * (.18 + 1.2 * (1 - (1 - q) * (1 - q)));
+      c.moveTo(F.gx[i] + rr, F.gy[i]);
+      c.arc(F.gx[i], F.gy[i], rr, 0, 6.2832);
+    }
+    c.fill();
+    const s = F.src, sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height;
+    if (!sw || !sh) return;
+    c.globalCompositeOperation = 'source-in';
+    const sc = Math.max(F.w / sw, F.h / sh), dw = sw * sc, dh = sh * sc;
+    c.drawImage(s, (F.w - dw) / 2, (F.h - dh) / 2, dw, dh);
+    c.globalCompositeOperation = 'source-over';
+  }
+  function drawFlights(F, P, ox, oy){
+    const py = F.pel && F.pel.last < 2 ? F.pel.last : 0;
+    const cx = F.left + F.w / 2, cy = F.top - target + F.h / 2 - py * .04 * F.h;
+    const x0 = F.left, x1 = F.left + F.w, y0 = F.top - target, y1 = y0 + F.h;
+    fx.fillStyle = ink;
+    for (let i = 0; i < F.n; i += 2){
+      const t0 = F.th[i] - FL;
+      if (P <= t0 || P >= F.th[i]) continue;
+      const lx = cx + (F.gx[i] - F.w / 2) * 1.12, ly = cy + (F.gy[i] - F.h / 2) * 1.12;
+      if (lx < x0 || lx > x1 || ly < y0 || ly > y1) continue;
+      const q = (P - t0) / FL, e = q * q * (3 - 2 * q), sw = F.bl[i] * Math.sin(Math.PI * q);
+      const dx = lx - ox, dy = ly - oy;
+      fx.globalAlpha = Math.min(1, q * 4) * .85;
+      fx.fillRect(ox + dx * e - dy * sw - .9, oy + dy * e + dx * sw - .9, 1.8, 1.8);
+    }
+    fx.globalAlpha = 1;
   }
 
   function render(v){
@@ -592,6 +678,8 @@ body{
     const tip = clamp(probe, yStart + RL, yEnd);
     cdr.setAttribute('height', tip);
     crr.setAttribute('y', tip - RL);
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fx.clearRect(0, 0, W, vh);
     if (!reduce){
       for (const g of groups){
         const r = clamp((probe - g.anchor) / (vh * .44));
@@ -606,7 +694,20 @@ body{
       }
       haze.style.transform = `translate3d(0,${(-v * .12).toFixed(1)}px,0)`;
     }
-    drawField(v, tip);
+    drawBg(v);
+    if (!reduce){
+      drawStream(v, tip);
+      const ox = lineX(tip), oy = tip - target;
+      for (const F of frames){
+        const r = clamp((probe - F.anchor) / (vh * .44)), P = clamp((r - .04) / .9);
+        const st = P <= 0 ? 0 : P >= 1 ? 2 : 1;
+        if (st !== F.state){ F.state = st; F.el.dataset.s = st; }
+        if (st === 1){
+          if (Math.abs(P - F.lastP) > .0005 || F.src.tagName === 'VIDEO'){ F.lastP = P; drawMask(F, P); }
+          drawFlights(F, P, ox, oy);
+        }
+      }
+    }
     bar.style.setProperty('--h', clamp((v - vh * .3) / (vh * .3)).toFixed(3));
     let cur = 0, n = 0;
     for (let i = 0; i < secs.length; i++) if (secs[i].top <= v + vh * .5){ cur = i; if (secs[i].isSlide) n++; }
@@ -630,7 +731,7 @@ body{
     if (reduce){ v = target; render(v); return; }
     if (!running){ running = true; requestAnimationFrame(frame); }
   }
-  function rebuild(){ measure(); v = target = window.scrollY; render(v); }
+  function rebuild(){ measure(); ready = true; v = target = window.scrollY; render(v); }
 
   function setMood(m, save){
     mood = m;
@@ -639,7 +740,8 @@ body{
     lastHue = -1;
     document.querySelectorAll('.moods button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mood === m)));
     if (save) try { localStorage.setItem('gl-mood', m); } catch (e) {}
-    if (fimg) render(v);
+    ink = getComputedStyle(root).getPropertyValue('--ink').trim() || '#121211';
+    if (ready) render(v);
   }
   document.querySelectorAll('.moods button').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood, true)));
 
