@@ -14,15 +14,19 @@ window.DECK = [
     "lx": 50,
     "side": "r",
     "mode": "far",
-    "ar": 1.6,
-    "media": {
-      "type": "video",
-      "src": "media/herodion.mp4",
-      "poster": "media/herodion.jpg"
-    },
+    "ar": 1.78,
     "source": {
-      "path": "_NotPartys/El borot Hamayim/20260616_220008.mp4",
-      "rotate": 0
+      "driveId": "1yvDEGqdOvusCtXILx37hslkS_QY_lppS",
+      "name": "20260615_200314.jpg",
+      "type": "image",
+      "rotate": 0,
+      "start": 0,
+      "length": 0
+    },
+    "media": {
+      "type": "image",
+      "src": "media/herodion-d41ed75d.jpg",
+      "from": "1yvDEGqdOvusCtXILx37hslkS_QY_lppS|0|0|12"
     }
   },
   {
