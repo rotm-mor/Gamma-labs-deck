@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAMMA.LABS תיק יכולות</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;700&family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one spine line runs the whole document; every slide hinges open from it,
+     text to one side, media to the other. Light/bold word pairs carry the type.
+     depth: far colour haze (0.12x) > a pool of Chladni figure that travels with the tip of the line
+     (deep soft plane 0.12x + near plane 0.45x that racks into focus only between slides) > content (1x). */
+  --paper:#F4F2EC;
+  --ink:#121211;
+  --ink-soft:#5F5D58;
+  --hair:rgba(18,18,17,.18);
+  --plate:#141413;
+  --sand:#ECE9E1;
+  --haze-a:rgba(124,92,255,.12);
+  --haze-b:rgba(198,160,255,.11);
+  --font-latin:"Geist","Heebo","Helvetica Neue",Arial,sans-serif;
+  --font-he:"Heebo","Geist","Helvetica Neue",Arial,sans-serif;
+  --edge:clamp(20px,5vw,72px);
+  --gut:clamp(18px,3vw,44px);
+  --mg:clamp(10px,1.4vw,20px);
+  color-scheme:light;
+}
+:root[data-mood="refract"]{--haze-a:rgba(255,168,92,.13);--haze-b:rgba(92,128,255,.13)}
+:root[data-mood="dark"]{
+  --paper:#16131C;--ink:#EFECE6;--ink-soft:#A49FAE;--hair:rgba(239,236,230,.2);
+  --haze-a:rgba(124,84,255,.24);--haze-b:rgba(64,72,210,.2);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{
+  margin:0;position:relative;overflow-x:clip;
+  background:var(--paper);color:var(--ink);
+  font-family:var(--font-he);font-weight:400;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+.lt{font-weight:300}
+.bd{font-weight:700}
+
+/* ---------- depth planes ---------- */
+.depth{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.haze{position:absolute;top:0;left:0;width:100%;will-change:transform}
+.haze i{
+  position:absolute;width:95vmax;height:95vmax;margin:-47.5vmax 0 0 -47.5vmax;border-radius:50%;
+  background:radial-gradient(closest-side,var(--haze-a),transparent);
+}
+.haze i:nth-child(even){background:radial-gradient(closest-side,var(--haze-b),transparent)}
+#field{position:absolute;left:0;top:0;will-change:transform}
+.grain{position:absolute;inset:0;opacity:.55}
+
+/* ---------- the line ---------- */
+#line{position:absolute;top:0;left:0;z-index:5;pointer-events:none;overflow:visible}
+#line path{fill:none;stroke:var(--ink)}
+#line .track{stroke-width:1;opacity:.18}
+#line .drawn{stroke-width:1}
+#line .runner{stroke-width:3}
+
+/* ---------- fixed bar ---------- */
+.bar{
+  position:fixed;inset:0 0 auto 0;z-index:4;height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--edge);
+  background:linear-gradient(var(--paper) 35%,transparent);
+  opacity:var(--h,0);
+  font-family:var(--font-latin);font-size:12px;letter-spacing:.16em;
+}
+.bar a{color:inherit;text-decoration:none}
+.bar a:focus-visible{outline:1px solid var(--ink);outline-offset:6px}
+.count{display:flex;gap:.9em;align-items:baseline;direction:ltr;font-variant-numeric:tabular-nums}
+.count .lab{color:var(--ink-soft);text-transform:uppercase}
+
+/* ---------- colour moods (working tool, remove once a direction is chosen) ---------- */
+.moods{
+  position:fixed;left:var(--edge);bottom:14px;z-index:6;
+  display:flex;gap:16px;direction:rtl;
+}
+.moods button{
+  display:flex;align-items:center;gap:7px;padding:7px 0 6px;
+  background:none;border:0;border-bottom:1px solid transparent;cursor:pointer;
+  font:inherit;font-size:11px;color:var(--ink-soft);
+}
+.moods button i{width:8px;height:8px;border-radius:50%;background:var(--sw);box-shadow:0 0 0 1px var(--hair)}
+.moods button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.moods button:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+
+/* ---------- sections ---------- */
+.sec{position:relative;z-index:1;min-height:100vh;min-height:100svh}
+
+.hero{display:flex;flex-direction:column;align-items:center}
+.hero-top{
+  position:absolute;top:28px;left:var(--edge);right:var(--edge);
+  display:flex;justify-content:space-between;direction:ltr;
+  font-family:var(--font-latin);font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+}
+.wordmark{
+  margin:30vh 0 0;margin-top:30svh;direction:ltr;
+  font-family:var(--font-latin);font-size:clamp(34px,7vw,104px);line-height:1;
+  letter-spacing:.1em;margin-right:-.1em;white-space:nowrap;
+}
+.hero-foot{
+  position:absolute;left:0;right:0;bottom:20vh;bottom:20svh;
+  display:grid;grid-template-columns:1fr 1fr;direction:ltr;
+  font-size:clamp(13px,1.15vw,16px);color:var(--ink-soft);
+}
+.hero-foot p{margin:0;direction:rtl}
+.hero-foot p:first-child{text-align:right;padding:0 var(--gut) 0 var(--edge)}
+.hero-foot p:last-child{text-align:left;padding:0 var(--edge) 0 var(--gut)}
+
+/* ---------- eyebrow (shared) ---------- */
+.eyebrow{
+  display:flex;gap:1.2em;align-items:baseline;direction:ltr;justify-content:flex-end;
+  font-family:var(--font-latin);font-size:11px;line-height:1;letter-spacing:.22em;text-transform:uppercase;
+}
+.eyebrow .num{font-weight:700;font-variant-numeric:tabular-nums}
+.tick{
+  position:absolute;top:5px;height:1px;width:calc(var(--gut) - 10px);background:var(--ink);
+  transform:scaleX(var(--p,1));
+}
+
+/* ---------- team: the line splits into three and comes back as one ---------- */
+.t-head{position:absolute;top:11%;right:calc(50% + var(--gut));direction:rtl;text-align:right}
+.t-head .tick{right:calc(-1*var(--gut));transform-origin:right center}
+.t-title{
+  margin:clamp(14px,2vw,26px) 0 0;white-space:nowrap;
+  font-size:clamp(36px,5vw,84px);line-height:1.02;letter-spacing:-.01em;
+}
+.members{position:absolute;inset:0}
+.member{
+  position:absolute;top:50%;right:calc((100 - var(--sx,50))*1% + var(--mg));margin:0;
+  direction:rtl;text-align:right;font-size:clamp(25px,3.7vw,60px);line-height:1.06;letter-spacing:-.01em;
+}
+.member span{display:block}
+
+/* ---------- slide ---------- */
+.slide{
+  display:grid;grid-template-columns:calc(var(--lx)*1%) minmax(0,1fr);
+  align-items:center;direction:ltr;padding-block:15vh;padding-block:15svh;
+}
+.cell{grid-row:1;display:flex;min-width:0}
+.side-l .txtcell,.side-r .medcell{grid-column:1;justify-content:flex-end;padding:0 var(--gut) 0 var(--edge)}
+.side-r .txtcell,.side-l .medcell{grid-column:2;justify-content:flex-start;padding:0 var(--edge) 0 var(--gut)}
+.far .txtcell{justify-content:flex-end}
+
+.txt{
+  position:relative;direction:rtl;text-align:right;width:fit-content;max-width:min(27rem,100%);
+  transform:translate3d(0,calc(var(--py,0)*-16px),0);
+}
+.title{
+  margin:clamp(18px,2.6vw,34px) 0 clamp(16px,2vw,26px);
+  font-size:clamp(38px,4.3vw,70px);line-height:1.02;letter-spacing:-.01em;
+}
+.title span{display:block}
+.body{margin:0;max-width:30ch;font-size:clamp(16px,1.25vw,19px);line-height:1.6;text-wrap:pretty}
+.meta{
+  display:flex;gap:clamp(18px,2.2vw,34px);margin:clamp(22px,2.6vw,36px) 0 0;
+  padding-top:14px;border-top:1px solid var(--hair);
+  font-size:13px;
+}
+.meta div{display:flex;flex-direction:column;gap:6px}
+.meta dt{color:var(--ink-soft);font-size:11px;letter-spacing:.06em}
+.meta dd{margin:0;font-weight:500}
+.side-l .tick{right:calc(-1*var(--gut));transform-origin:right center}
+.side-r .tick{left:calc(-1*var(--gut));transform-origin:left center}
+.far .tick{display:none}
+
+.media{margin:0;width:min(100%,calc(62vh*var(--ar)));width:min(100%,calc(62svh*var(--ar)));direction:rtl}
+.frame{aspect-ratio:var(--ar);background:var(--plate);overflow:hidden}
+.frame>*{
+  display:block;width:100%;height:100%;object-fit:cover;
+  transform:translate3d(0,calc(var(--py,0)*-4%),0) scale(calc(1.2 - var(--p,1)*.08));
+}
+.media figcaption{
+  display:flex;justify-content:space-between;gap:16px;margin-top:12px;
+  font-size:11px;color:var(--ink-soft);
+}
+.media figcaption span:first-child{direction:ltr;font-family:var(--font-latin);letter-spacing:.18em;font-variant-numeric:tabular-nums}
+
+/* ---------- reveal: everything opens out of the line ---------- */
+.rv{
+  clip-path:inset(-14% var(--cr,-4%) -14% var(--cl,-4%));
+  transform:translate3d(var(--tx,0px),0,0);
+  will-change:clip-path,transform;
+}
+.from-left{--cr:calc((1 - var(--p,1))*104% - 4%);--tx:calc((1 - var(--p,1))*-32px)}
+.from-right{--cl:calc((1 - var(--p,1))*104% - 4%);--tx:calc((1 - var(--p,1))*32px)}
+.from-far{--cl:calc((1 - var(--p,1))*104% - 4%);--tx:calc((1 - var(--p,1))*9vw)}
+.door{transform:none}
+
+/* ---------- outro ---------- */
+.outro{display:flex;justify-content:center;text-align:center}
+.outro .grp{padding:52vh var(--edge) 0;padding-top:52svh}
+.outro h2{margin:0;font-size:clamp(44px,7vw,104px);line-height:1;letter-spacing:-.01em}
+.outro p{margin:22px 0 0;font-size:clamp(16px,1.25vw,19px);color:var(--ink-soft)}
+.outro .slot{margin-top:34px;font-size:12px;letter-spacing:.06em}
+
+/* ---------- phone: the line moves to the right margin, everything opens leftward ---------- */
+@media (max-width:799px){
+  :root{--gut:22px;--mg:9px}
+  .bar{padding-right:calc(22px + var(--gut))}
+  .count .lab{display:none}
+  .moods{gap:6px;bottom:8px}
+  .moods button{padding:10px 8px}
+  .moods button span{display:none}
+  .t-head{right:calc(50% + 14px)}
+  .t-head .tick{right:-14px;width:8px}
+  .t-title{white-space:normal}
+  .t-title span{display:block}
+  .slide{display:block;direction:rtl;padding-block:14vh;padding-block:14svh}
+  .slide .cell{display:block;padding:0 calc(22px + var(--gut)) 0 20px}
+  .slide .medcell{margin-top:38px}
+  .txt{width:auto;max-width:none}
+  .title{font-size:clamp(38px,12vw,56px)}
+  .media{width:min(100%,calc(58svh*var(--ar)))}
+  .slide .tick{display:block;left:auto;right:calc(-1*var(--gut));transform-origin:right center}
+  .from-left,.from-far{--cr:-4%;--cl:calc((1 - var(--p,1))*104% - 4%);--tx:calc((1 - var(--p,1))*28px)}
+  .meta{gap:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .rv{clip-path:none;transform:none}
+}
+</style>
+</head>
+<body id="top">
+
+<div class="depth" aria-hidden="true">
+  <div class="haze" id="haze">
+    <i style="left:78%;top:8%"></i><i style="left:16%;top:34%"></i><i style="left:72%;top:61%"></i><i style="left:22%;top:88%"></i>
+  </div>
+  <canvas id="field"></canvas>
+  <div class="grain" id="grain"></div>
+</div>
+
+<header class="bar">
+  <a href="#top" dir="ltr"><span class="lt">GAMMA</span><span class="bd">.LABS</span></a>
+  <span class="count"><span class="lab" id="lab"></span><span><b id="cur">00</b> / 10</span></span>
+</header>
+
+<nav class="moods" aria-label="צבעוניות">
+  <button type="button" id="mood-uv" data-mood="uv" aria-pressed="true" style="--sw:#7C5CFF"><i></i><span>אולטרה־סגול</span></button>
+  <button type="button" id="mood-spectrum" data-mood="spectrum" aria-pressed="false" style="--sw:conic-gradient(#FFA85C,#FF6C9A,#9A6CFF,#5C80FF,#FFA85C)"><i></i><span>ספקטרום</span></button>
+  <button type="button" id="mood-refract" data-mood="refract" aria-pressed="false" style="--sw:linear-gradient(90deg,#FFA85C 50%,#5C80FF 50%)"><i></i><span>שבירה</span></button>
+  <button type="button" id="mood-dark" data-mood="dark" aria-pressed="false" style="--sw:#16131C"><i></i><span>חדר חשוך</span></button>
+</nav>
+
+<section class="sec hero" data-lx="50">
+  <div class="hero-top"><span>Art</span><span>Motion</span><span>Technology</span></div>
+  <h1 class="wordmark"><span class="lt">GAMMA</span><span class="bd">.LABS</span></h1>
+  <div class="hero-foot">
+    <p>תיק יכולות · עשרה פרויקטים</p>
+    <p>סטודיו לאמנות, תנועה וטכנולוגיה</p>
+  </div>
+</section>
+
+<section class="sec team" data-lx="50" data-en="The Team">
+  <div class="t-head grp" data-at="0">
+    <i class="tick" data-d="0"></i>
+    <div class="eyebrow rv from-right" data-d="0"><span>The Team</span></div>
+    <h2 class="t-title rv from-right" data-d=".08"><span class="lt">הכל זה</span> <span class="bd">בצוות</span></h2>
+  </div>
+  <div class="members grp" data-at=".28">
+    <p class="member rv from-right" data-d="0"><span class="lt">רותם</span><span class="bd">מור</span></p>
+    <p class="member rv from-right" data-d=".1"><span class="lt">יוחאי</span><span class="bd">סודרי</span></p>
+    <p class="member rv from-right" data-d=".2"><span class="lt">שני</span><span class="bd">אלוש</span></p>
+  </div>
+</section>
+
+<main id="deck"></main>
+
+<section class="sec outro" data-lx="50" data-en="Contact">
+  <div class="grp">
+    <h2 class="rv from-right" data-d="0"><span class="lt">בואו</span> <span class="bd">נדבר</span></h2>
+    <p class="rv from-right" data-d=".15">הפרויקט הבא מתחיל בקו אחד.</p>
+    <p class="slot rv from-right" data-d=".3">פרטי קשר · יתווספו כאן</p>
+  </div>
+</section>
+
+<svg id="line" aria-hidden="true">
+  <defs>
+    <clipPath id="clip-drawn" clipPathUnits="userSpaceOnUse"><rect id="cdr" x="0" y="0" width="0" height="0"/></clipPath>
+    <clipPath id="clip-runner" clipPathUnits="userSpaceOnUse"><rect id="crr" x="0" y="0" width="0" height="0"/></clipPath>
+  </defs>
+  <path class="track" id="p-track"/>
+  <path class="drawn" id="p-drawn" clip-path="url(#clip-drawn)"/>
+  <path class="runner" id="p-runner" clip-path="url(#clip-runner)"/>
+</svg>
+
+<script>
+(() => {
+  /* ------------------------------------------------------------------
+     CONTENT — one entry per slide. To drop in real material, fill
+     project / client / year and set media: {type:'image'|'video', src:'…'}.
+     lx   = where the line stands on this slide (% of width)
+     side = which side of the line the text opens on ('l' | 'r')
+     mode = 'hug' opens out of the line, 'far' travels in from the right edge
+     ar   = media frame aspect ratio (width / height)
+     ------------------------------------------------------------------ */
+  const SLIDES = [
+    {en:'Projection Mapping',      he:['מיפוי','הקרנה'],        lx:50, side:'r', mode:'far', ar:.8,
+     body:'אור שמקבל את צורת המבנה. חזיתות, חללים ואובייקטים הופכים למסך אחד מדויק.'},
+    {en:'Interactive Installation', he:['מיצב','אינטראקטיבי'],   lx:38, side:'l', mode:'hug', ar:1.6,
+     body:'עבודה שמגיבה למי שעומד מולה. התנועה, המגע והקול של הקהל הם חומר הגלם.'},
+    {en:'Motion Design',           he:['עיצוב','תנועה'],        lx:62, side:'r', mode:'hug', ar:1.6,
+     body:'טיפוגרפיה, צורה וקצב. גרפיקה שנבנית פריים אחרי פריים עד שכל תזוזה מוצדקת.'},
+    {en:'Generative AI Film',      he:['קולנוע','גנרטיבי'],     lx:50, side:'l', mode:'hug', ar:1,
+     body:'תהליכי AI בבימוי מלא, מהתסריט ועד הפריים הסופי.'},
+    {en:'Real-Time Visuals',       he:['ויזואל','בזמן אמת'],    lx:50, side:'r', mode:'far', ar:.8,
+     body:'מערכות TouchDesigner שמייצרות תמונה חיה, בלי רינדור ובלי המתנה.'},
+    {en:'Live Show',               he:['מופע','חי'],            lx:38, side:'l', mode:'hug', ar:1.78,
+     body:'תוכן ויזואלי לבמה. מסכים, הקרנות ותאורה שנעים יחד עם ההופעה.'},
+    {en:'Experience Design',       he:['עיצוב','חוויה'],        lx:62, side:'r', mode:'hug', ar:1.6,
+     body:'המסלול השלם של המבקר: מה רואים, מה שומעים ומה זוכרים ביציאה.'},
+    {en:'Sound × Image',           he:['צליל','ותמונה'],        lx:50, side:'r', mode:'hug', ar:1,
+     body:'תדר שהופך לצורה. דפוסי קימטיקה שנולדים ישירות מהסאונד.'},
+    {en:'Touch Interface',         he:['ממשק','מגע'],           lx:38, side:'l', mode:'hug', ar:1.6,
+     body:'עמדות ומסכים אינטראקטיביים לתערוכות, לכנסים ולמרכזי מבקרים.'},
+    {en:'Brand Film',              he:['סרט','תדמית'],          lx:62, side:'r', mode:'hug', ar:1.78,
+     body:'סיפור של מותג בדקה וחצי. צילום, אנימציה ו-AI בעריכה אחת.'}
+  ];
+
+  const pad = n => String(n).padStart(2, '0');
+  const deck = document.getElementById('deck');
+
+  SLIDES.forEach((s, i) => {
+    const n = i + 1;
+    const far = s.side === 'r' && s.mode === 'far';
+    const txtDir = s.side === 'l' ? 'from-right' : (far ? 'from-far' : 'from-left');
+    const medDir = s.side === 'l' ? 'from-left' : 'from-right';
+    const media = s.media
+      ? (s.media.type === 'video'
+          ? `<video src="${s.media.src}" muted loop playsinline autoplay></video>`
+          : `<img src="${s.media.src}" alt="${s.project || s.en}">`)
+      : `<canvas data-n="${n}" data-ar="${s.ar}"></canvas>`;
+    const cap = s.media ? (s.project || '') : 'מקום לווידאו או לתמונה';
+    const sec = document.createElement('section');
+    sec.className = `sec slide side-${s.side} ${far ? 'far' : 'hug'}`;
+    sec.id = 's' + pad(n);
+    sec.dataset.lx = s.lx;
+    sec.dataset.en = s.en;
+    sec.style.setProperty('--lx', s.lx);
+    sec.style.setProperty('--ar', s.ar);
+    sec.innerHTML = `
+      <div class="cell txtcell grp">
+        <div class="txt">
+          <i class="tick" data-d="0"></i>
+          <div class="eyebrow rv ${txtDir}" data-d="0"><span class="en">${s.en}</span><span class="num">${pad(n)}</span></div>
+          <h2 class="title rv ${txtDir}" data-d=".08"><span class="lt">${s.he[0]}</span><span class="bd">${s.he[1]}</span></h2>
+          <p class="body rv ${txtDir}" data-d=".2">${s.body}</p>
+          <dl class="meta rv ${txtDir}" data-d=".32">
+            <div><dt>פרויקט</dt><dd>${s.project || '—'}</dd></div>
+            <div><dt>לקוח</dt><dd>${s.client || '—'}</dd></div>
+            <div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="cell medcell grp">
+        <figure class="media">
+          <div class="frame rv door ${medDir}" data-d=".04">${media}</div>
+          <figcaption class="rv ${medDir}" data-d=".36"><span>FIG. ${pad(n)} · MODE ${n}·${n + 2}</span><span>${cap}</span></figcaption>
+        </figure>
+      </div>`;
+    deck.appendChild(sec);
+  });
+
+  /* ---------- placeholder plates: sand on a Chladni plate, antisymmetric (k, k+2) ladder ---------- */
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function plate(cv){
+    const n = +cv.dataset.n, m = n + 2, ar = +cv.dataset.ar, L = 720;
+    const w = ar >= 1 ? L : Math.round(L * ar), h = ar >= 1 ? Math.round(L / ar) : L;
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
+    const s = Math.min(w, h), rng = mulberry32(1000 + n * 7919);
+    const cxn = new Float32Array(w), cxm = new Float32Array(w), cyn = new Float32Array(h), cym = new Float32Array(h);
+    for (let x = 0; x < w; x++){const u = (x - w / 2) / s + .5; cxn[x] = Math.cos(n * Math.PI * u); cxm[x] = Math.cos(m * Math.PI * u);}
+    for (let y = 0; y < h; y++){const v = (y - h / 2) / s + .5; cyn[y] = Math.cos(n * Math.PI * v); cym[y] = Math.cos(m * Math.PI * v);}
+    const band = 5.5 * Math.PI * Math.hypot(n, m) * .5 / s, inv = 1 / (band * band);
+    const P = [20, 20, 19], S = [236, 233, 225];
+    let k = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      const f = cxn[x] * cym[y] - cxm[x] * cyn[y];
+      const dens = Math.exp(-f * f * inv);
+      if (rng() < dens * .9 + .006){
+        const a = .5 + .5 * rng();
+        d[k++] = P[0] + (S[0] - P[0]) * a; d[k++] = P[1] + (S[1] - P[1]) * a; d[k++] = P[2] + (S[2] - P[2]) * a;
+      } else {
+        const j = (rng() - .5) * 6;
+        d[k++] = P[0] + j; d[k++] = P[1] + j; d[k++] = P[2] + j;
+      }
+      d[k++] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  const plates = [...document.querySelectorAll('canvas[data-n]')];
+  (function next(i){ if (i < plates.length){ plate(plates[i]); setTimeout(() => next(i + 1), 0); } })(0);
+
+  /* ---------- paper grain (seeded, static) ---------- */
+  (function(){
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), im = x.createImageData(128, 128), d = im.data, rng = mulberry32(4242);
+    for (let i = 0; i < d.length; i += 4){ d[i] = d[i + 1] = d[i + 2] = 128; d[i + 3] = rng() * 26; }
+    x.putImageData(im, 0, 0);
+    document.getElementById('grain').style.backgroundImage = `url(${c.toDataURL()})`;
+  })();
+
+  /* ---------- colour moods ---------- */
+  const MOODS = {
+    // tints / a = [deep plane, near plane]
+    uv:       {tints: [[108, 76, 255], [140, 104, 255]], a: [.07, .10]},
+    spectrum: {tints: null, a: [.07, .10]},
+    refract:  {tints: [[255, 150, 60], [60, 110, 255]], a: [.08, .11]},
+    dark:     {tints: [[150, 125, 255], [125, 150, 255]], a: [.12, .17]}
+  };
+  const root = document.documentElement;
+  let mood = 'uv';
+  try { const m = localStorage.getItem('gl-mood'); if (m && MOODS[m]) mood = m; } catch (e) {}
+  function hsl(h, s, l){
+    const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  }
+
+  /* ---------- the line + scroll-scrubbed reveals (everything is a function of scroll) ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const svg = document.getElementById('line');
+  const pTrack = document.getElementById('p-track'), pDrawn = document.getElementById('p-drawn'), pRunner = document.getElementById('p-runner');
+  const cdr = document.getElementById('cdr'), crr = document.getElementById('crr');
+  const bar = document.querySelector('.bar'), curEl = document.getElementById('cur'), labEl = document.getElementById('lab');
+  const haze = document.getElementById('haze');
+  const field = document.getElementById('field'), fctx = field.getContext('2d');
+  const RL = 64;                       // runner length, px
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  let W = 0, vh = 0, docH = 0, mobile = false, secs = [], groups = [], pels = [], yStart = 0, yEnd = 0, lastKey = '';
+  const FN = 320;
+  let segs = [], Rmax = 0, fimg = null, d2 = null, tabs = null, lastHue = -1;
+
+  function measure(){
+    W = root.clientWidth; vh = window.innerHeight; mobile = W < 800;
+    const sy = window.scrollY;
+    pels.forEach(p => p.el.style.removeProperty('--py'));
+    secs = [...document.querySelectorAll('.sec')].map(el => {
+      const isSlide = el.classList.contains('slide');
+      return {el, isSlide, top: el.offsetTop, h: el.offsetHeight,
+              x: Math.round(mobile && isSlide ? W - 22 : W * parseFloat(el.dataset.lx) / 100) + .5};
+    });
+    groups = [...document.querySelectorAll('.grp')].map(g => {
+      const sec = g.closest('.sec');
+      let anchor;
+      if (g.dataset.at != null) anchor = sec.offsetTop + (+g.dataset.at) * sec.offsetHeight;
+      else if (mobile && sec.classList.contains('slide')) anchor = g.getBoundingClientRect().top + sy - .25 * vh;
+      else anchor = sec.offsetTop + .16 * vh;
+      return {anchor, last: -1, els: [...g.querySelectorAll('[data-d]')].map(el => ({el, d: +el.dataset.d}))};
+    });
+    pels = [...document.querySelectorAll('.txt,.frame')].map(el => {
+      const r = el.getBoundingClientRect();
+      return {el, cy: r.top + sy + r.height / 2, last: 9};
+    });
+    const first = secs[0], last = secs[secs.length - 1];
+    const wm = document.querySelector('.wordmark'), oh = document.querySelector('.outro h2');
+    yStart = first.top + wm.offsetTop + wm.offsetHeight + Math.round(vh * .05);
+    yEnd = last.top + oh.offsetTop - Math.round(vh * .05);
+    docH = last.top + last.h;
+    const bend = Math.min(vh * .13, 150);
+    let d = `M${secs[0].x} ${yStart}`, py = yStart;
+    segs = [];
+    for (let i = 0; i < secs.length - 1; i++){
+      const a = secs[i], b = secs[i + 1];
+      const yA = a.top + a.h - bend, yB = b.top + bend, ym = (yA + yB) / 2;
+      d += ` L${a.x} ${yA}`;
+      d += a.x === b.x ? ` L${b.x} ${yB}` : ` C${a.x} ${ym} ${b.x} ${ym} ${b.x} ${yB}`;
+      segs.push({y1: yA, x0: a.x, x1: a.x}, {y0: yA, y1: yB, x0: a.x, x1: b.x});
+      py = yB;
+    }
+    d += ` L${last.x} ${yEnd}`;
+    segs.push({y1: Infinity, x0: last.x, x1: last.x});
+    // team: two strands leave the spine, run beside it, and return
+    const team = secs.find(s => s.el.classList.contains('team'));
+    if (team){
+      const fork = mobile ? [24, 76] : [30, 70];
+      const yF = team.top + team.h * .28, yP = team.top + team.h * .46;
+      const yM = team.top + team.h - bend, yQ = yM - team.h * .12;
+      for (const fx of fork){
+        const bx = Math.round(W * fx / 100) + .5, m1 = (yF + yP) / 2, m2 = (yQ + yM) / 2;
+        d += ` M${team.x} ${yF} C${team.x} ${m1} ${bx} ${m1} ${bx} ${yP} L${bx} ${yQ} C${bx} ${m2} ${team.x} ${m2} ${team.x} ${yM}`;
+      }
+      const sx = [fork[1], 50, fork[0]];
+      team.el.querySelectorAll('.member').forEach((el, i) => el.style.setProperty('--sx', sx[i]));
+    }
+    svg.setAttribute('width', W); svg.setAttribute('height', docH); svg.setAttribute('viewBox', `0 0 ${W} ${docH}`);
+    pTrack.setAttribute('d', d); pDrawn.setAttribute('d', d); pRunner.setAttribute('d', d);
+    cdr.setAttribute('width', W); crr.setAttribute('width', W); crr.setAttribute('height', RL);
+    haze.style.height = (vh + .12 * Math.max(0, docH - vh)) + 'px';
+    Rmax = Math.min(Math.max(W, vh) * .3, Math.min(W, vh) * .62);
+    field.width = field.height = FN;
+    field.style.width = field.style.height = (2 * Rmax) + 'px';
+    fimg = fctx.createImageData(FN, FN);
+    d2 = new Float32Array(FN * FN);
+    for (let y = 0, i = 0; y < FN; y++) for (let x = 0; x < FN; x++, i++){
+      const dx = (x + .5 - FN / 2) / (FN / 2), dy = (y + .5 - FN / 2) / (FN / 2);
+      d2[i] = dx * dx + dy * dy;
+    }
+    tabs = [0, 1].map(() => ({xs: [0, 1, 2, 3].map(() => new Float32Array(FN)), ys: [0, 1, 2, 3].map(() => new Float32Array(FN))}));
+    lastKey = ''; lastHue = -1;
+  }
+
+  /* where the spine is at document height y */
+  function lineX(y){
+    for (const g of segs){
+      if (y > g.y1) continue;
+      if (g.x0 === g.x1 || g.y0 == null) return g.x0;
+      const q = clamp((y - g.y0) / (g.y1 - g.y0));
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 14; i++){ const t = (lo + hi) / 2; (1.5 * t - 1.5 * t * t + t * t * t < q) ? lo = t : hi = t; }
+      const t = (lo + hi) / 2;
+      return g.x0 + (g.x1 - g.x0) * (3 * t * t - 2 * t * t * t);
+    }
+    return segs.length ? segs[segs.length - 1].x0 : W / 2;
+  }
+  /* 0 while a section fills the screen (reading), 1 midway between two sections (travelling) */
+  function travel(v){
+    let dmin = Infinity;
+    for (const sc of secs){
+      const a = sc.top, b = Math.max(sc.top, sc.top + sc.h - vh);
+      const dd = v < a ? a - v : v > b ? v - b : 0;
+      if (dd < dmin) dmin = dd;
+    }
+    const x = clamp(dmin / (vh * .5));
+    return x * x * (3 - 2 * x);
+  }
+  /* The Chladni figure is no longer a wallpaper: it is a pool that rides the tip of the line and
+     fades out radially. A deep, soft plane is always faintly there; a near plane swells, sharpens
+     and passes faster only while travelling between slides, then dissolves when there is text to read. */
+  function drawField(v, tip){
+    const M = MOODS[mood], t = clamp(v / Math.max(1, docH - vh));
+    const tau = reduce ? 0 : travel(v);
+    let tints = M.tints;
+    if (mood === 'spectrum'){
+      const h = ((30 - t * 150) % 360 + 360) % 360;
+      tints = [hsl(h, .85, .6), hsl((h + 320) % 360, .85, .62)];
+      if (Math.abs(h - lastHue) > .5){
+        lastHue = h;
+        const a = hsl(h, .9, .64), b = hsl((h + 320) % 360, .9, .7);
+        root.style.setProperty('--haze-a', `rgba(${a[0]},${a[1]},${a[2]},.16)`);
+        root.style.setProperty('--haze-b', `rgba(${b[0]},${b[1]},${b[2]},.14)`);
+      }
+    }
+    const R = Rmax * (.62 + .38 * tau), kR = (Rmax / R) * (Rmax / R), D = 2 * Rmax;
+    const cx = lineX(tip), cy = tip - target;
+    field.style.transform = `translate3d(${(cx - Rmax).toFixed(1)}px,${(cy - Rmax).toFixed(1)}px,0)`;
+    const k = 1 + 3 * t, a = Math.min(3, Math.floor(k)), fr = k - a, w = fr * fr * (3 - 2 * fr), PI = Math.PI;
+    const drift = reduce ? 0 : v;
+    const layers = [
+      {unit: D * 1.1, rate: .12, j: 0, sig: .22, al: M.a[0] * (1 - .5 * tau), c: tints[0]},
+      {unit: D * .6 * (.85 + .3 * tau), rate: .45, j: 1, sig: .5 - .44 * Math.pow(tau, .7), al: M.a[1] * Math.pow(tau, 1.3), c: tints[1]}
+    ].filter(l => l.al > .002);
+    layers.forEach((l, li) => {
+      const T = tabs[li];
+      for (let x = 0; x < FN; x++){
+        const u = (cx + ((x + .5) / FN - .5) * D - W / 2) / l.unit + .5;
+        for (let i = 0; i < 4; i++) T.xs[i][x] = Math.cos((a + l.j + i) * PI * u);
+      }
+      for (let y = 0; y < FN; y++){
+        const q = (cy + ((y + .5) / FN - .5) * D - vh / 2 + l.rate * drift) / l.unit + .5;
+        for (let i = 0; i < 4; i++) T.ys[i][y] = Math.cos((a + l.j + i) * PI * q);
+      }
+      l.inv = 1 / (l.sig * l.sig);
+    });
+    const d = fimg.data, L = layers.length;
+    let p = 0, i = 0;
+    for (let y = 0; y < FN; y++) for (let x = 0; x < FN; x++, i++, p += 4){
+      const dn = d2[i] * kR;
+      if (dn >= 1){ d[p + 3] = 0; continue; }
+      const m = (1 - dn) * (1 - dn);
+      let r = 0, g = 0, b = 0, ws = 1e-6, keep = 1;
+      for (let li = 0; li < L; li++){
+        const l = layers[li], xs = tabs[li].xs, ys = tabs[li].ys;
+        const f = (1 - w) * (xs[0][x] * ys[2][y] - xs[2][x] * ys[0][y]) + w * (xs[1][x] * ys[3][y] - xs[3][x] * ys[1][y]);
+        const bnd = Math.exp(-f * f * l.inv) * l.al, c = l.c;
+        r += c[0] * bnd; g += c[1] * bnd; b += c[2] * bnd; ws += bnd; keep *= 1 - bnd * m;
+      }
+      d[p] = r / ws; d[p + 1] = g / ws; d[p + 2] = b / ws; d[p + 3] = (1 - keep) * 255;
+    }
+    fctx.putImageData(fimg, 0, 0);
+  }
+
+  function render(v){
+    const probe = v + vh * .62;
+    const tip = clamp(probe, yStart + RL, yEnd);
+    cdr.setAttribute('height', tip);
+    crr.setAttribute('y', tip - RL);
+    if (!reduce){
+      for (const g of groups){
+        const r = clamp((probe - g.anchor) / (vh * .44));
+        if (Math.abs(r - g.last) > .0005){
+          g.last = r;
+          for (const e of g.els) e.el.style.setProperty('--p', ease(clamp((r - e.d) / .6)).toFixed(4));
+        }
+      }
+      for (const q of pels){
+        const py = clamp((q.cy - (v + vh / 2)) / vh, -1.2, 1.2);
+        if (Math.abs(py - q.last) > .002){ q.last = py; q.el.style.setProperty('--py', py.toFixed(3)); }
+      }
+      haze.style.transform = `translate3d(0,${(-v * .12).toFixed(1)}px,0)`;
+    }
+    drawField(v, tip);
+    bar.style.setProperty('--h', clamp((v - vh * .3) / (vh * .3)).toFixed(3));
+    let cur = 0, n = 0;
+    for (let i = 0; i < secs.length; i++) if (secs[i].top <= v + vh * .5){ cur = i; if (secs[i].isSlide) n++; }
+    const key = cur + ':' + n;
+    if (key !== lastKey){
+      lastKey = key;
+      curEl.textContent = pad(n);
+      labEl.textContent = secs[cur].el.dataset.en || '';
+    }
+  }
+
+  let v = window.scrollY, target = v, running = false;
+  function frame(){
+    const diff = target - v;
+    v = Math.abs(diff) < .4 ? target : v + diff * .16;
+    render(v);
+    if (v !== target) requestAnimationFrame(frame); else running = false;
+  }
+  function onScroll(){
+    target = window.scrollY;
+    if (reduce){ v = target; render(v); return; }
+    if (!running){ running = true; requestAnimationFrame(frame); }
+  }
+  function rebuild(){ measure(); v = target = window.scrollY; render(v); }
+
+  function setMood(m, save){
+    mood = m;
+    root.dataset.mood = m;
+    root.style.removeProperty('--haze-a'); root.style.removeProperty('--haze-b');
+    lastHue = -1;
+    document.querySelectorAll('.moods button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mood === m)));
+    if (save) try { localStorage.setItem('gl-mood', m); } catch (e) {}
+    if (fimg) render(v);
+  }
+  document.querySelectorAll('.moods button').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood, true)));
+
+  addEventListener('scroll', onScroll, {passive: true});
+  addEventListener('resize', rebuild);
+  addEventListener('load', rebuild);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(rebuild);
+  setMood(mood, false);
+  rebuild();
+
+  /* ---------- present it: arrows / space step section to section, 1-4 switch colour ---------- */
+  function go(dir){
+    const y = window.scrollY;
+    let cur = 0, best = Infinity;
+    secs.forEach((s, i) => { const dd = Math.abs(s.top - y); if (dd < best){ best = dd; cur = i; } });
+    const t = clamp(cur + dir, 0, secs.length - 1);
+    window.scrollTo({top: secs[t].top, behavior: reduce ? 'auto' : 'smooth'});
+  }
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const names = Object.keys(MOODS);
+    if (e.key >= '1' && e.key <= '4'){ setMood(names[+e.key - 1], true); return; }
+    if (e.target && e.target.closest && e.target.closest('button') && e.key === ' ') return;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)){ e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)){ e.preventDefault(); go(-1); }
+  });
+})();
+</script>
+</body>
+</html>
