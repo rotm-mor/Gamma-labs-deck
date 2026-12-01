@@ -158,10 +158,9 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
 </div>
 
 <div id="setup"><div class="card">
-  <h2>חיבור לדרייב</h2>
-  <p>הדביקו את כתובת ה־Web app של הסקריפט ואת קוד הגישה. זה נשמר בדפדפן הזה בלבד.</p>
-  <div class="row"><div><label>כתובת הסקריפט</label><input id="suUrl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec"></div></div>
-  <div class="row"><div><label>קוד גישה</label><input id="suKey" dir="ltr" type="password"></div></div>
+  <h2>קוד גישה</h2>
+  <p>פעם אחת בכל דפדפן. הקוד שומר שאף אחד אחר לא יערוך את האתר.</p>
+  <div class="row"><div><input id="suKey" dir="ltr" type="password" autocomplete="current-password"></div></div>
   <button class="primary" id="suGo">התחבר</button> <span id="suMsg" style="font-size:13px;color:var(--bad);margin-inline-start:10px"></span>
 </div></div>
 
@@ -169,6 +168,7 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SITE = new URL('../', location.href).href;
+const BRIDGE = 'https://script.google.com/macros/s/AKfycbzJk_3_shw6WZ_YB0Q6ifWN1RvMhU8s_fXExFSJ24vySuQEKb6C_y_eKrxB4VFFG-7dqw/exec';
 const driveThumb = (id, w = 400) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
 const drivePreview = id => `https://drive.google.com/file/d/${id}/preview`;
 const choice = s => `${s.driveId}|${(+s.rotate || 0) % 360}|${+s.start || 0}|${+s.length || 12}`;
@@ -176,12 +176,11 @@ const choice = s => `${s.driveId}|${(+s.rotate || 0) % 360}|${+s.start || 0}|${+
 /* ---------- connection ---------- */
 (function readHash(){
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('u')) localStorage.gdUrl = h.get('u');
   if (h.get('k')) localStorage.gdKey = h.get('k');
   if (location.hash) history.replaceState(null, '', location.pathname);
 })();
 async function call(action, params = {}, body){
-  const u = new URL(localStorage.gdUrl);
+  const u = new URL(BRIDGE);
   u.searchParams.set('action', action); u.searchParams.set('key', localStorage.gdKey);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)} : undefined);
@@ -412,7 +411,7 @@ $('#btnPublish').onclick = async () => {
 
 /* ---------- start ---------- */
 async function start(){
-  if (!localStorage.gdUrl || !localStorage.gdKey){ $('#setup').classList.add('on'); return; }
+  if (!localStorage.gdKey){ $('#setup').classList.add('on'); $('#suKey').focus(); return; }
   status('טוען מהדרייב…');
   try {
     const [d, live] = await Promise.all([call('deck'), liveDeck()]);
@@ -425,13 +424,13 @@ async function start(){
     }, 60000);
   } catch(e){
     status('החיבור נכשל: ' + e.message, 'bad');
-    if (/unauthorized/.test(e.message)) $('#setup').classList.add('on');
+    if (/unauthorized/.test(e.message)){ localStorage.removeItem('gdKey'); $('#setup').classList.add('on'); $('#suMsg').textContent = 'קוד שגוי'; }
   }
 }
+$('#suKey').addEventListener('keydown', e => { if (e.key === 'Enter') $('#suGo').click(); });
 $('#suGo').onclick = () => {
-  const u = $('#suUrl').value.trim(), k = $('#suKey').value.trim();
-  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){ $('#suMsg').textContent = 'הכתובת צריכה להיגמר ב־/exec'; return; }
-  localStorage.gdUrl = u; localStorage.gdKey = k; $('#setup').classList.remove('on'); start();
+  const k = $('#suKey').value.trim(); if (!k) return;
+  localStorage.gdKey = k; $('#setup').classList.remove('on'); start();
 };
 start();
 </script>
