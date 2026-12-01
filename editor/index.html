@@ -130,6 +130,38 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
 #grid .t .im{background-size:cover}
 #pv .stage{background:#000}
 .dirty #btnPublish{box-shadow:0 0 0 3px #ffd84d}
+.back{display:none}
+@media (max-width:700px){
+  body{grid-template-rows:auto 1fr}
+  header{flex-wrap:wrap;padding:8px 12px;gap:8px}
+  header .brand{font-size:14px}
+  header .status{order:5;flex-basis:100%;margin:0;font-size:12px}
+  header button{padding:6px 10px;font-size:13px}
+  #btnSite{margin-inline-start:auto}
+  main{display:block;overflow:hidden;position:relative}
+  #list{position:absolute;inset:0;border:none;padding:8px}
+  #list .item{grid-template-columns:22px 64px 1fr auto;padding:10px 8px}
+  #list .th{width:64px;height:46px}
+  #edit{position:absolute;inset:0;padding:12px 12px 60px;transform:translateX(-100%);transition:transform .25s;background:var(--bg)}
+  body.m-edit #edit{transform:none}
+  body.m-edit #list{visibility:hidden}
+  #edit .wrap{grid-template-columns:1fr;gap:14px}
+  .mediabox{position:static;order:-1}
+  .stage{aspect-ratio:4/3}
+  .row.two,.row.three{grid-template-columns:1fr}
+  .head{flex-wrap:wrap;gap:8px}
+  .switch{margin-inline-start:0}
+  .back{display:inline-flex;width:100%;justify-content:center;margin-bottom:10px}
+  input,select,textarea{font-size:16px}
+  #picker .box{inset:0;border-radius:0;display:flex;flex-direction:column}
+  #picker .top{flex:0 0 auto;min-height:52px;flex-wrap:wrap;padding:8px 12px}
+  #folders{flex:0 0 auto;max-height:34vh;border:none;border-bottom:1px solid var(--line)}
+  #grid{flex:1 1 auto;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}
+  #grid .t .nm{font-size:10px}
+  #pv{display:none}
+  #picker.pv-open #pv{display:flex;position:absolute;inset:0;background:var(--panel);z-index:3;border:none;padding:12px;flex-direction:column}
+  #picker.pv-open #pv .stage{height:auto;flex:1 1 auto;aspect-ratio:auto;min-height:40vh}
+}
 </style>
 </head>
 <body>
@@ -225,7 +257,7 @@ $('#list').addEventListener('click', e => {
     S.splice(cur + 1, 0, {id:'st' + Date.now().toString(36), hidden:false, kind:'event', client:'', he:['', ''], place:'', year:new Date().getFullYear(), lx:50, side:'r', mode:'hug', ar:.75});
     cur++; touch(); renderAll(); return;
   }
-  const it = e.target.closest('.item'); if (it){ cur = +it.dataset.i; renderAll(); }
+  const it = e.target.closest('.item'); if (it){ cur = +it.dataset.i; renderAll(); document.body.classList.add('m-edit'); $('#edit').scrollTop = 0; }
 });
 
 /* ---------- station editor ---------- */
@@ -245,7 +277,7 @@ function renderEdit(){
   const s = S[cur];
   if (!s){ $('#edit').innerHTML = ''; return; }
   const ev = s.kind === 'event', src = s.source && s.source.driveId ? s.source : null;
-  $('#edit').innerHTML = `<div class="wrap">
+  $('#edit').innerHTML = `<button class="back" id="back">→ כל התחנות</button><div class="wrap">
     <div>
       <div class="head">
         <span class="n">${s.hidden ? 'מוסתר' : 'תחנה ' + String(S.filter((x, j) => !x.hidden && j <= cur).length).padStart(2, '0')}</span>
@@ -317,6 +349,7 @@ $('#edit').addEventListener('click', e => {
   else if (t.closest('#vis')){ s.hidden = !s.hidden; touch(); renderAll(); }
   else if (t.dataset.move){ const j = cur + +t.dataset.move; [S[cur], S[j]] = [S[j], S[cur]]; cur = j; touch(); renderAll(); }
   else if (t.id === 'del'){ if (confirm(`למחוק את "${title(s)}"?`)){ S.splice(cur, 1); cur = Math.max(0, cur - 1); touch(); renderAll(); } }
+  else if (t.id === 'back') document.body.classList.remove('m-edit');
   else if (t.id === 'pick') openPicker();
   else if (t.id === 'clearMedia'){ delete s.media; delete s.source; s.mediaRemoved = true; delete LIVE[s.id]; touch(); renderAll(); }
   else if (t.dataset.rot){
@@ -327,7 +360,7 @@ $('#edit').addEventListener('click', e => {
 /* ---------- Drive picker ---------- */
 let pkSel = null, pkRot = 0, pkTrail = [];
 function openPicker(){ $('#picker').classList.add('on'); pkSel = null; browse(localStorage.pkFolder || ''); }
-$('#pkClose').onclick = () => { $('#picker').classList.remove('on'); $('#pv').innerHTML = ''; };
+$('#pkClose').onclick = () => { $('#picker').classList.remove('on', 'pv-open'); $('#pv').innerHTML = ''; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#picker').classList.contains('on')) $('#pkClose').click(); });
 
 async function browse(folder){
@@ -359,7 +392,9 @@ $('#grid').addEventListener('click', e => {
   t.classList.add('on');
   pkSel = {driveId:t.dataset.id, type:t.dataset.type, name:t.dataset.name, duration:+t.dataset.dur}; pkRot = 0;
   const v = pkSel.type === 'video';
+  $('#picker').classList.add('pv-open');
   $('#pv').innerHTML = `
+    <button class="back" id="pvBack">→ חזרה לקבצים</button>
     <div class="stage">${v ? `<iframe id="pvMedia" src="${drivePreview(pkSel.driveId)}" allow="autoplay"></iframe>` : `<img id="pvMedia" src="${driveThumb(pkSel.driveId, 1200)}" alt="">`}</div>
     <div class="tools"><button class="rot" data-prot="-90">↺</button><span class="deg" id="pvDeg">0°</span><button class="rot" data-prot="90">↻</button></div>
     ${v ? `<div class="timing">
@@ -369,6 +404,7 @@ $('#grid').addEventListener('click', e => {
     <div class="src">${esc(pkSel.name)}</div>`;
 });
 $('#pv').addEventListener('click', e => {
+  if (e.target.id === 'pvBack'){ $('#picker').classList.remove('pv-open'); return; }
   if (e.target.dataset.prot){
     pkRot = (pkRot + +e.target.dataset.prot + 360) % 360;
     $('#pvDeg').textContent = pkRot + '°'; $('#pvMedia').style.transform = `rotate(${pkRot}deg)`;
