@@ -324,29 +324,42 @@ body{
      mode = 'hug' opens out of the line, 'far' travels in from the right edge
      ar   = media frame aspect ratio (width / height)
      ------------------------------------------------------------------ */
+  // media files live in media/. A still (jpg) stands in until a project's video is added;
+  // a video takes its still as poster: media:{type:'video', src:'media/x.mp4', poster:'media/x.jpg'}
+  const img = k => ({type:'image', src:`media/${k}.jpg`});
+  const vid = k => ({type:'video', src:`media/${k}.mp4`, poster:`media/${k}.jpg`});
   const SLIDES = [
-    {kind:'event', client:'משרד המורשת',      he:['הרודיון','בורות המים'], place:'הרודיון', lx:50, side:'r', mode:'far', ar:.8},
+    {kind:'event', client:'משרד המורשת',      he:['הרודיון','בורות המים'], place:'הרודיון', year:2026, lx:50, side:'r', mode:'far', ar:1.6, media:img('herodion')},
     {kind:'event', client:'הסתדרות העובדים',  he:['מצדיעים','לכוחות הביטחון'],      lx:38, side:'l', mode:'hug', ar:1.6},
-    {kind:'event', client:'קק״ל',             he:['ערב','גאלה'],                    lx:62, side:'r', mode:'hug', ar:1.6},
+    {kind:'event', client:'קק״ל',             he:['ערב','גאלה'],                    lx:62, side:'r', mode:'hug', ar:.75, media:vid('kkl')},
     {kind:'event', client:'ארגון עובדי צה״ל', he:['אירוע','שנתי'],                  lx:50, side:'l', mode:'hug', ar:1},
+    {kind:'event', client:'לילה לבן',          he:['לילה לבן','2025'],   year:2025, lx:50, side:'r', mode:'far', ar:.75, media:img('laylalavan25'),
+     body:'מיפוי חזית של בניין שלם, עם תוכן שנבנה לכל חלון ולכל קיר.'},
+    {kind:'event', client:'ארגון עובדי בנק דיסקונט', he:['המשתה','2025'], year:2025, lx:38, side:'l', mode:'hug', ar:1.78, media:img('discont')},
+    {kind:'event', client:'Malon Pere',        he:['מסיבה','בין העצים'], year:2026, lx:62, side:'r', mode:'hug', ar:1.78, media:img('malon'),
+     body:'הקרנה על עצים חיים. העלווה הופכת למסך והגן כולו לרחבה.'},
+    {kind:'event', client:'Kipa Dome',         he:['מיפוי','על כיפה'],   year:2026, lx:50, side:'l', mode:'hug', ar:.75, media:img('kipa')},
+    {kind:'event', client:'כדורי',             he:['מופע','על הבמה'],    place:'כדורי', year:2026, lx:50, side:'r', mode:'far', ar:.75, media:img('kadoori')},
+    {kind:'event', client:'אירוע פרטי',        he:['חתונה','על החזית'],  year:2024, lx:38, side:'l', mode:'hug', ar:1.78, media:img('wedding')},
+    {kind:'event', client:'Wild Horses Festival', he:['פסטיבל','באוסטרליה'], place:'אוסטרליה', year:2026, lx:62, side:'r', mode:'hug', ar:1.33, media:img('wildhorses')},
 
-    {en:'Projection Mapping',      he:['מיפוי','הקרנה'],        lx:50, side:'r', mode:'far', ar:.8,
+    {en:'Projection Mapping',      he:['מיפוי','הקרנה'],        lx:50, side:'r', mode:'far', ar:.75, project:'תדר', year:2025, media:img('teder'),
      body:'אור שמקבל את צורת המבנה. חזיתות, חללים ואובייקטים הופכים למסך אחד מדויק.'},
-    {en:'Interactive Installation', he:['מיצב','אינטראקטיבי'],   lx:38, side:'l', mode:'hug', ar:1.6,
+    {en:'Interactive Installation', he:['מיצב','אינטראקטיבי'],   lx:38, side:'l', mode:'hug', ar:1.78, project:'לילה לבן 2026', year:2026, media:img('laylalavan26'),
      body:'עבודה שמגיבה למי שעומד מולה. התנועה, המגע והקול של הקהל הם חומר הגלם.'},
-    {en:'Motion Design',           he:['עיצוב','תנועה'],        lx:62, side:'r', mode:'hug', ar:1.6,
+    {en:'Motion Design',           he:['עיצוב','תנועה'],        lx:62, side:'r', mode:'hug', ar:.75, project:'Leaves', year:2026, media:img('leaves'),
      body:'טיפוגרפיה, צורה וקצב. גרפיקה שנבנית פריים אחרי פריים עד שכל תזוזה מוצדקת.'},
     {en:'Generative AI Film',      he:['קולנוע','גנרטיבי'],     lx:50, side:'l', mode:'hug', ar:1,
      body:'תהליכי AI בבימוי מלא, מהתסריט ועד הפריים הסופי.'},
-    {en:'Real-Time Visuals',       he:['ויזואל','בזמן אמת'],    lx:50, side:'r', mode:'far', ar:.8,
+    {en:'Real-Time Visuals',       he:['ויזואל','בזמן אמת'],    lx:50, side:'r', mode:'far', ar:1.78, project:'Matana Mountains', year:2025, media:img('matana'),
      body:'מערכות TouchDesigner שמייצרות תמונה חיה, בלי רינדור ובלי המתנה.'},
-    {en:'Live Show',               he:['מופע','חי'],            lx:38, side:'l', mode:'hug', ar:1.78,
+    {en:'Live Show',               he:['מופע','חי'],            lx:38, side:'l', mode:'hug', ar:.75, project:'Kesem', year:2026, media:img('kesem'),
      body:'תוכן ויזואלי לבמה. מסכים, הקרנות ותאורה שנעים יחד עם ההופעה.'},
-    {en:'Experience Design',       he:['עיצוב','חוויה'],        lx:62, side:'r', mode:'hug', ar:1.6,
+    {en:'Experience Design',       he:['עיצוב','חוויה'],        lx:62, side:'r', mode:'hug', ar:.75, project:'Lucid Dreams', year:2025, media:img('lucid'),
      body:'המסלול השלם של המבקר: מה רואים, מה שומעים ומה זוכרים ביציאה.'},
-    {en:'Sound × Image',           he:['צליל','ותמונה'],        lx:50, side:'r', mode:'hug', ar:1,
+    {en:'Sound × Image',           he:['צליל','ותמונה'],        lx:50, side:'r', mode:'hug', ar:.75, project:'Soho House', year:2026, media:img('soho'),
      body:'תדר שהופך לצורה. דפוסי קימטיקה שנולדים ישירות מהסאונד.'},
-    {en:'Touch Interface',         he:['ממשק','מגע'],           lx:38, side:'l', mode:'hug', ar:1.6,
+    {en:'Touch Interface',         he:['ממשק','מגע'],           lx:38, side:'l', mode:'hug', ar:1.78, project:'MetalPress', client:'MetalPress', year:2025, media:img('metalpress'),
      body:'עמדות ומסכים אינטראקטיביים לתערוכות, לכנסים ולמרכזי מבקרים.'},
     {en:'Brand Film',              he:['סרט','תדמית'],          lx:62, side:'r', mode:'hug', ar:1.78,
      body:'סיפור של מותג בדקה וחצי. צילום, אנימציה ו-AI בעריכה אחת.'}
@@ -362,8 +375,8 @@ body{
     const medDir = s.side === 'l' ? 'from-left' : 'from-right';
     const media = s.media
       ? (s.media.type === 'video'
-          ? `<video class="src" src="${s.media.src}" muted loop playsinline autoplay></video>`
-          : `<img class="src" src="${s.media.src}" alt="${s.project || s.client || s.en}">`)
+          ? `<video class="src" src="${s.media.src}"${s.media.poster ? ` poster="${s.media.poster}"` : ''} muted loop playsinline preload="metadata"></video>`
+          : `<img class="src" src="${s.media.src}" alt="${s.project || s.client || s.en}" decoding="async">`)
       : `<canvas class="src" data-n="${n}" data-ar="${s.ar}"></canvas>`;
     const ev = s.kind === 'event';
     const en = ev ? 'Event' : s.en;
@@ -610,7 +623,10 @@ body{
       }
       const mask = el.querySelector('.mask'), k = Math.min(dpr, 1.5);
       mask.width = Math.max(1, Math.round(w * k)); mask.height = Math.max(1, Math.round(h * k));
-      return {el, src: el.querySelector('.src'), mask, mctx: mask.getContext('2d'), k, left, top, w, h, g, n, gx, gy, th, bl,
+      const src = el.querySelector('.src');
+      let still = null;
+      if (src.tagName === 'VIDEO' && src.poster){ still = new Image(); still.src = src.poster; }
+      return {el, src, still, mask, mctx: mask.getContext('2d'), k, left, top, w, h, g, n, gx, gy, th, bl,
               anchor: anchorOf.get(el.closest('.grp')), pel: pels.find(q => q.el === el), state: -1, lastP: -1};
     });
     lastKey = ''; lastHue = -1;
@@ -711,7 +727,9 @@ body{
       c.arc(F.gx[i], F.gy[i], rr, 0, 6.2832);
     }
     c.fill();
-    const s = F.src, sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height;
+    // a video that has no frame yet is developed from its poster
+    const s = F.src.tagName === 'VIDEO' && F.src.readyState < 2 && F.still && F.still.naturalWidth ? F.still : F.src;
+    const sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height;
     if (!sw || !sh) return;
     c.globalCompositeOperation = 'source-in';
     const sc = Math.max(F.w / sw, F.h / sh), dw = sw * sc, dh = sh * sc;
@@ -807,6 +825,17 @@ body{
     if (ready) render(v);
   }
   document.querySelectorAll('.moods button').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood, true)));
+
+  /* videos play only while they are near the screen */
+  const vids = [...document.querySelectorAll('video.src')];
+  if (vids.length && 'IntersectionObserver' in window){
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      const vd = e.target;
+      if (e.isIntersecting){ vd.preload = 'auto'; const p = vd.play(); if (p && p.catch) p.catch(() => {}); }
+      else vd.pause();
+    }), {rootMargin: '25% 0px'});
+    vids.forEach(vd => io.observe(vd));
+  }
 
   addEventListener('scroll', onScroll, {passive: true});
   addEventListener('resize', rebuild);
