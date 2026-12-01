@@ -157,13 +157,6 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
   </div>
 </div>
 
-<div id="setup"><div class="card">
-  <h2>קוד גישה</h2>
-  <p>פעם אחת בכל דפדפן. הקוד שומר שאף אחד אחר לא יערוך את האתר.</p>
-  <div class="row"><div><input id="suKey" dir="ltr" type="password" autocomplete="current-password"></div></div>
-  <button class="primary" id="suGo">התחבר</button> <span id="suMsg" style="font-size:13px;color:var(--bad);margin-inline-start:10px"></span>
-</div></div>
-
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -174,14 +167,9 @@ const drivePreview = id => `https://drive.google.com/file/d/${id}/preview`;
 const choice = s => `${s.driveId}|${(+s.rotate || 0) % 360}|${+s.start || 0}|${+s.length || 12}`;
 
 /* ---------- connection ---------- */
-(function readHash(){
-  const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('k')) localStorage.gdKey = h.get('k');
-  if (location.hash) history.replaceState(null, '', location.pathname);
-})();
 async function call(action, params = {}, body){
   const u = new URL(BRIDGE);
-  u.searchParams.set('action', action); u.searchParams.set('key', localStorage.gdKey);
+  u.searchParams.set('action', action);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)} : undefined);
   const j = await r.json();
@@ -411,7 +399,7 @@ $('#btnPublish').onclick = async () => {
 
 /* ---------- start ---------- */
 async function start(){
-  if (!localStorage.gdKey){ $('#setup').classList.add('on'); $('#suKey').focus(); return; }
+  localStorage.removeItem('gdKey'); localStorage.removeItem('gdUrl');
   status('טוען מהדרייב…');
   try {
     const [d, live] = await Promise.all([call('deck'), liveDeck()]);
@@ -424,14 +412,9 @@ async function start(){
     }, 60000);
   } catch(e){
     status('החיבור נכשל: ' + e.message, 'bad');
-    if (/unauthorized/.test(e.message)){ localStorage.removeItem('gdKey'); $('#setup').classList.add('on'); $('#suMsg').textContent = 'קוד שגוי'; }
+    
   }
 }
-$('#suKey').addEventListener('keydown', e => { if (e.key === 'Enter') $('#suGo').click(); });
-$('#suGo').onclick = () => {
-  const k = $('#suKey').value.trim(); if (!k) return;
-  localStorage.gdKey = k; $('#setup').classList.remove('on'); start();
-};
 start();
 </script>
 </body>

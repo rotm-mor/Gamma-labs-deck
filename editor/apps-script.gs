@@ -3,13 +3,13 @@
  *
  * Deploy: script.google.com > New project > paste this file > Deploy > New deployment >
  *         type "Web app", Execute as "Me", Who has access "Anyone" > Deploy > Authorize.
- * The KEY below is the editor's access code: keep the filled-in copy private.
+ * The editor needs no code. Only the site build's "token" action needs KEY: keep the filled-in copy private.
  *
- * Actions (all need ?key=KEY):
+ * Actions:
  *   list   ?folder=<id>   folders and media files in a Drive folder (default: ROOT_ID)
  *   deck                  the saved deck (gamma-deck.json in ROOT_ID), or null
  *   save   POST {deck}    save the deck; starts the site build if GH_TOKEN is set
- *   token                 a short-lived Drive token, used by the site's build to download clips
+ *   token  ?key=KEY       a short-lived Drive token, used by the site's build to download clips
  */
 const ROOT_ID = '1P2X8hiObujzDT9kkAiUk8MZRdqdD_-VZ';   // Gamma_Content
 const KEY = '__KEY__';
@@ -25,13 +25,14 @@ function doPost(e) {
 
 function route_(p, body) {
   try {
-    if (p.key !== KEY) return out_({ error: 'unauthorized' });
     switch (p.action) {
       case 'ping': return out_({ ok: true, root: ROOT_ID });
-      case 'list': return out_(list_(p.folder || ROOT_ID));
+      case 'list': return out_(list_(inside_(p.folder || ROOT_ID)));
       case 'deck': return out_({ deck: readDeck_() });
       case 'save': writeDeck_(body.deck); return out_({ ok: true, build: dispatch_() });
-      case 'token': return out_({ token: ScriptApp.getOAuthToken() });
+      case 'token':
+        if (p.key !== KEY) return out_({ error: 'unauthorized' });
+        return out_({ token: ScriptApp.getOAuthToken() });
     }
     return out_({ error: 'unknown action' });
   } catch (err) {
@@ -51,6 +52,16 @@ function api_(path, params) {
   const j = JSON.parse(r.getContentText());
   if (j.error) throw new Error(j.error.message);
   return j;
+}
+
+/** Only folders inside ROOT_ID can be listed. */
+function inside_(folder) {
+  let id = folder;
+  for (let i = 0; i < 12 && id; i++) {
+    if (id === ROOT_ID) return folder;
+    id = (api_('files/' + id, { fields: 'parents' }).parents || [])[0];
+  }
+  throw new Error('folder is outside Gamma_Content');
 }
 
 function list_(folder) {
