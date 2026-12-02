@@ -35,7 +35,7 @@ header .status.ok{color:var(--ok)} header .status.bad{color:var(--bad)}
 
 main{display:grid;grid-template-columns:300px 1fr;min-height:0}
 #list{border-inline-end:1px solid var(--line);overflow:auto;padding:12px;background:var(--panel)}
-#list .item{display:grid;grid-template-columns:22px 56px 1fr auto;align-items:center;gap:10px;padding:8px;border-radius:var(--r);cursor:pointer;border:1px solid transparent}
+#list .item{display:grid;grid-template-columns:20px 22px 56px 1fr auto;align-items:center;gap:10px;padding:8px;border-radius:var(--r);cursor:pointer;border:1px solid transparent}
 #list .item:hover{background:#f1efe9}
 #list .item.on{background:var(--acc-soft);border-color:#d6d0ff}
 #list .item.hidden .th,#list .item.hidden .tt{opacity:.38}
@@ -46,6 +46,9 @@ main{display:grid;grid-template-columns:300px 1fr;min-height:0}
 #list .eye{border:none;background:none;padding:4px;color:var(--mute);font-size:15px}
 #list .eye.off{color:#c9c4b8}
 #list .add{width:100%;margin-top:8px;border-style:dashed}
+#list .grip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--mute);font-size:18px;line-height:1;text-align:center;padding:10px 0;letter-spacing:-3px}
+#list .item.drag{position:relative;z-index:2;background:#fff;border-color:#d6d0ff;box-shadow:0 8px 22px rgba(0,0,0,.16);cursor:grabbing}
+body.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 
 #edit{overflow:auto;padding:24px 32px 80px}
 #edit .wrap{max-width:980px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
@@ -140,7 +143,7 @@ summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}
   #btnSite{margin-inline-start:auto}
   main{display:block;overflow:hidden;position:relative}
   #list{position:absolute;inset:0;border:none;padding:8px}
-  #list .item{grid-template-columns:22px 64px 1fr auto;padding:10px 8px}
+  #list .item{grid-template-columns:26px 22px 64px 1fr auto;padding:10px 6px}
   #list .th{width:64px;height:46px}
   #edit{position:absolute;inset:0;padding:12px 12px 60px;transform:translateX(-100%);transition:transform .25s;background:var(--bg)}
   body.m-edit #edit{transform:none}
@@ -244,13 +247,14 @@ function renderList(){
   $('#list').innerHTML = S.map((s, i) => {
     const num = s.hidden ? '–' : String(++n).padStart(2, '0'), th = thumbOf(s);
     return `<div class="item ${i === cur ? 'on' : ''} ${s.hidden ? 'hidden' : ''}" data-i="${i}">
-      <span class="num">${num}</span><span class="th" style="${th ? `background-image:url('${th}')` : ''}"></span>
+      <span class="grip" title="גרור כדי לשנות את הסדר" aria-label="גרור כדי לשנות את הסדר">⋮⋮</span><span class="num">${num}</span><span class="th" style="${th ? `background-image:url('${th}')` : ''}"></span>
       <span class="tt">${esc(title(s))}<small>${esc(subtitle(s))}</small></span>
       <button class="eye ${s.hidden ? 'off' : ''}" data-eye="${i}" title="${s.hidden ? 'מוסתר – לחץ להציג' : 'מוצג – לחץ להסתיר'}">${s.hidden ? '◌' : '●'}</button>
     </div>`;
   }).join('') + `<button class="add" id="addSt">+ תחנה חדשה</button>`;
 }
 $('#list').addEventListener('click', e => {
+  if (e.target.closest('.grip')) return;
   const eye = e.target.closest('[data-eye]');
   if (eye){ const s = S[+eye.dataset.eye]; s.hidden = !s.hidden; touch(); renderAll(); return; }
   if (e.target.id === 'addSt'){
@@ -259,6 +263,45 @@ $('#list').addEventListener('click', e => {
   }
   const it = e.target.closest('.item'); if (it){ cur = +it.dataset.i; renderAll(); document.body.classList.add('m-edit'); $('#edit').scrollTop = 0; }
 });
+
+/* ---------- drag a station by its grip to change the order (mouse and touch) ---------- */
+let drag = null;
+$('#list').addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grip'); if (!g) return;
+  e.preventDefault();
+  const it = g.closest('.item');
+  drag = {it, moved:false};
+  it.classList.add('drag'); document.body.classList.add('dragging');
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  e.preventDefault();
+  const list = $('#list');
+  let before = null;
+  for (const x of list.querySelectorAll('.item')){
+    if (x === drag.it) continue;
+    const r = x.getBoundingClientRect();
+    if (e.clientY < r.top + r.height / 2){ before = x; break; }
+  }
+  const target = before || $('#addSt');
+  if (target !== drag.it.nextElementSibling){ list.insertBefore(drag.it, target); drag.moved = true; }
+  const lr = list.getBoundingClientRect();   // scroll the list while dragging near its edges
+  if (e.clientY < lr.top + 48) list.scrollTop -= 14; else if (e.clientY > lr.bottom - 48) list.scrollTop += 14;
+}, {passive:false});
+function endDrag(){
+  if (!drag) return;
+  const order = [...$('#list').querySelectorAll('.item')].map(x => +x.dataset.i);
+  const sel = S[cur] && S[cur].id;
+  if (drag.moved && order.some((v, k) => v !== k)){
+    S = order.map(i => S[i]);
+    cur = Math.max(0, S.findIndex(s => s.id === sel));
+    touch();
+  }
+  drag = null; document.body.classList.remove('dragging');
+  renderAll();
+}
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', endDrag);
 
 /* ---------- station editor ---------- */
 function field(label, key, val, type = 'text', extra = ''){

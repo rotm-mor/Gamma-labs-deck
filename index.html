@@ -345,12 +345,13 @@ body{
       : `<canvas class="src" data-n="${n}" data-ar="${s.ar}"></canvas>`;
     const ev = s.kind === 'event';
     const en = ev ? 'Event' : s.en;
-    const cap = s.media ? (ev ? (s.client || '') : (s.project || '')) : 'מקום לווידאו או לתמונה';
-    const client = ev ? `
-          <div class="client rv ${txtDir}" data-d=".05"><span class="logo${s.logo ? ' has' : ''}">${s.logo ? `<img src="${s.logo}" alt="${s.client || ''}">` : 'לוגו'}</span><span>${s.client || ''}</span></div>` : '';
-    const meta = ev
-      ? `<div><dt>מקום</dt><dd>${s.place || '—'}</dd></div><div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>`
-      : `<div><dt>פרויקט</dt><dd>${s.project || '—'}</dd></div><div><dt>לקוח</dt><dd>${s.client || '—'}</dd></div><div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>`;
+    // a field that is empty is left out altogether (no placeholder, no dash)
+    const has = v => v != null && String(v).trim() !== '';
+    const cap = s.media ? (ev ? (s.client || '') : (s.project || '')) : '';
+    const client = ev && (has(s.client) || s.logo) ? `
+          <div class="client rv ${txtDir}" data-d=".05">${s.logo ? `<span class="logo has"><img src="${s.logo}" alt="${s.client || ''}"></span>` : ''}${has(s.client) ? `<span>${s.client}</span>` : ''}</div>` : '';
+    const fields = ev ? [['מקום', s.place], ['שנה', s.year]] : [['פרויקט', s.project], ['לקוח', s.client], ['שנה', s.year]];
+    const meta = fields.filter(f => has(f[1])).map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('');
     const sec = document.createElement('section');
     sec.className = `sec slide side-${s.side} ${far ? 'far' : 'hug'}`;
     sec.id = 's' + pad(n);
@@ -363,9 +364,9 @@ body{
         <div class="txt">
           <i class="tick" data-d="0"></i>
           <div class="eyebrow rv ${txtDir}" data-d="0"><span class="en">${en}</span><span class="num">${pad(n)}</span></div>${client}
-          <h2 class="title rv ${txtDir}" data-d=".1"><span class="lt">${s.he[0]}</span><span class="bd">${s.he[1]}</span></h2>
+          <h2 class="title rv ${txtDir}" data-d=".1"><span class="lt">${(s.he || [])[0] || ''}</span><span class="bd">${(s.he || [])[1] || ''}</span></h2>
           ${s.body ? `<p class="body rv ${txtDir}" data-d=".2">${s.body}</p>` : ''}
-          <dl class="meta rv ${txtDir}" data-d=".32">${meta}</dl>
+          ${meta ? `<dl class="meta rv ${txtDir}" data-d=".32">${meta}</dl>` : ''}
         </div>
       </div>
       <div class="cell medcell grp">
