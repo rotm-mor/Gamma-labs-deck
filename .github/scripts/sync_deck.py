@@ -104,13 +104,26 @@ def main():
                 if not st.get("arLocked") and "ar" in old:
                     st["ar"] = old["ar"]
             else:
-                ff, token = ff or ffmpeg(), token or bridge("token")["token"]
-                is_video = (src.get("type") or "video") == "video"
-                with tempfile.TemporaryDirectory() as tmp:
-                    f = os.path.join(tmp, "src")
-                    print(f"{st['id']}: downloading {src.get('name', src['driveId'])}", flush=True)
-                    download(token, src["driveId"], f)
-                    st["media"], ar = encode(ff, f, st["id"], src, is_video)
+                # one clip that fails to download or encode must not hold back the rest of the deck:
+                # the station keeps its current media and the clip is tried again on the next check
+                try:
+                    ff, token = ff or ffmpeg(), token or bridge("token")["token"]
+                    is_video = (src.get("type") or "video") == "video"
+                    with tempfile.TemporaryDirectory() as tmp:
+                        f = os.path.join(tmp, "src")
+                        print(f"{st['id']}: downloading {src.get('name', src['driveId'])}", flush=True)
+                        download(token, src["driveId"], f)
+                        media, ar = encode(ff, f, st["id"], src, is_video)
+                except (Exception, SystemExit) as e:
+                    print(f"{st['id']}: could not build {src.get('name', src['driveId'])}: {e!r}; keeping current media", flush=True)
+                    if prev:
+                        st["media"] = prev
+                        if not st.get("arLocked") and "ar" in old:
+                            st["ar"] = old["ar"]
+                    st.pop("mediaRemoved", None)
+                    out.append(st)
+                    continue
+                st["media"] = media
                 if not st.get("arLocked"):
                     st["ar"] = ar
                 keep = {os.path.basename(st["media"]["src"]), os.path.basename(st["media"].get("poster", ""))}

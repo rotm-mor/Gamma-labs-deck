@@ -345,9 +345,9 @@ body{
       : `<canvas class="src" data-n="${n}" data-ar="${s.ar}"></canvas>`;
     const ev = s.kind === 'event';
     const en = ev ? 'Event' : s.en;
-    const cap = s.media ? (ev ? s.client : (s.project || '')) : 'מקום לווידאו או לתמונה';
+    const cap = s.media ? (ev ? (s.client || '') : (s.project || '')) : 'מקום לווידאו או לתמונה';
     const client = ev ? `
-          <div class="client rv ${txtDir}" data-d=".05"><span class="logo${s.logo ? ' has' : ''}">${s.logo ? `<img src="${s.logo}" alt="${s.client}">` : 'לוגו'}</span><span>${s.client}</span></div>` : '';
+          <div class="client rv ${txtDir}" data-d=".05"><span class="logo${s.logo ? ' has' : ''}">${s.logo ? `<img src="${s.logo}" alt="${s.client || ''}">` : 'לוגו'}</span><span>${s.client || ''}</span></div>` : '';
     const meta = ev
       ? `<div><dt>מקום</dt><dd>${s.place || '—'}</dd></div><div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>`
       : `<div><dt>פרויקט</dt><dd>${s.project || '—'}</dd></div><div><dt>לקוח</dt><dd>${s.client || '—'}</dd></div><div><dt>שנה</dt><dd>${s.year || '—'}</dd></div>`;
