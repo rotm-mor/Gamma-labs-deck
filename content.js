@@ -86,12 +86,25 @@ window.DECK = [
     "lx": 50,
     "side": "l",
     "mode": "hug",
-    "ar": 1,
-    "body": "אירוע הצדעה ל-3,500 משתתפים בהיכל מנורה מבטחים. בימוי ויצירת חוויית תוכן בימתית המשלבת סרטים מקוריים, אנימציה, מושן דיזיין ומסכי ענק, לצד מופעים חיים עם הלהקות הצבאיות. מהקונספט הקריאייטיבי ועד לבימוי האירוע, חיבור בין תוכן, טכנולוגיה ופרפורמנס לחוויה אחת עוצמתית."
+    "ar": 1.78,
+    "body": "אירוע הצדעה ל-3,500 משתתפים בהיכל מנורה מבטחים. בימוי ויצירת חוויית תוכן בימתית המשלבת סרטים מקוריים, אנימציה, מושן דיזיין ומסכי ענק, לצד מופעים חיים עם הלהקות הצבאיות. מהקונספט הקריאייטיבי ועד לבימוי האירוע, חיבור בין תוכן, טכנולוגיה ופרפורמנס לחוויה אחת עוצמתית.",
+    "source": {
+      "driveId": "1qndcqiptARQ2DLkk84LQZOjUqySRyqpK",
+      "name": "IMG-20261201-WA0086.jpg",
+      "type": "image",
+      "rotate": 0,
+      "start": 0,
+      "length": 0
+    },
+    "media": {
+      "type": "image",
+      "src": "media/station04-1865ce96.jpg",
+      "from": "1qndcqiptARQ2DLkk84LQZOjUqySRyqpK|0|0|12"
+    }
   },
   {
     "id": "laylalavan25",
-    "hidden": false,
+    "hidden": true,
     "kind": "event",
     "client": "לילה לבן",
     "he": [
@@ -108,7 +121,7 @@ window.DECK = [
       "src": "media/laylalavan25.mp4",
       "poster": "media/laylalavan25.jpg"
     },
-    "body": "מיפוי חזית של בניין שלם, עם תוכן שנבנה לכל חלון ולכל קיר.",
+    "body": "מיפוי חזית של בניין שלם במרכז תל אביב, עם תוכן שנבנה לכל חלון ולכל קיר.",
     "source": {
       "path": "_NotPartys/Layla Lavan/20250828_223856.mp4",
       "rotate": 0
@@ -120,19 +133,30 @@ window.DECK = [
     "kind": "event",
     "client": "ארגון עובדי בנק דיסקונט",
     "he": [
-      "המשתה",
-      "2025"
+      "בנק דיסקונט",
+      "אירוע פורים - המשתה"
     ],
     "year": 2025,
     "lx": 38,
     "side": "l",
     "mode": "hug",
-    "ar": 1.78,
-    "media": {
-      "type": "image",
-      "src": "media/discont.jpg"
+    "ar": 0.75,
+    "source": {
+      "driveId": "1dwRJCZlJhZ7cecuGWMGuWpUB4wUQZo4R",
+      "name": "20250315_204540.mp4",
+      "type": "video",
+      "rotate": 0,
+      "start": 0,
+      "length": 12
     },
-    "source": null
+    "place": "גני התערוכה",
+    "body": "מיתוג ועיצוב מסכים כולל לאירוע פורים של בנק דיסקונט. ",
+    "media": {
+      "type": "video",
+      "src": "media/discont-cb5d42d5.mp4",
+      "poster": "media/discont-cb5d42d5.jpg",
+      "from": "1dwRJCZlJhZ7cecuGWMGuWpUB4wUQZo4R|0|0|12"
+    }
   },
   {
     "id": "malon",
