@@ -138,6 +138,8 @@ body{
   direction:rtl;text-align:right;font-size:clamp(25px,3.7vw,60px);line-height:1.06;letter-spacing:-.01em;
 }
 .member span{display:block}
+/* the right half mirrors the left: names open outward from their strand */
+.member.out-r{right:auto;left:calc(var(--sx,50)*1% + var(--mg));text-align:left}
 
 /* ---------- slide ---------- */
 .slide{
@@ -231,6 +233,8 @@ body{
   .t-head .tick{right:-14px;width:8px}
   .t-title{white-space:normal}
   .t-title span{display:block}
+  .member{font-size:min(5.8vw,32px)}
+  .member.out-r{--cl:-4%;--cr:calc((1 - var(--p,1))*104% - 4%);--tx:calc((1 - var(--p,1))*-28px)}
   .slide{display:block;direction:rtl;padding-block:14vh;padding-block:14svh}
   .slide .cell{display:block;padding:0 calc(22px + var(--gut)) 0 20px}
   .slide .medcell{margin-top:38px}
@@ -284,10 +288,10 @@ body{
     <h2 class="t-title rv from-right" data-d=".08"><span class="lt">הכל זה</span> <span class="bd">בצוות</span></h2>
   </div>
   <div class="members grp" data-at=".28">
-    <p class="member rv from-right" data-d="0"><span class="lt">רותם</span><span class="bd">מור</span></p>
-    <p class="member rv from-right" data-d=".1"><span class="lt">יוחאי</span><span class="bd">סודרי</span></p>
-    <p class="member rv from-right" data-d=".2"><span class="lt">שני</span><span class="bd">אלוש</span></p>
-    <p class="member rv from-right" data-d=".3"><span class="lt">עידו</span><span class="bd">הרצמן</span></p>
+    <p class="member out-r rv from-left" data-d=".1"><span class="lt">רותם</span><span class="bd">מור</span></p>
+    <p class="member out-r rv from-left" data-d="0"><span class="lt">יוחאי</span><span class="bd">סודרי</span></p>
+    <p class="member rv from-right" data-d="0"><span class="lt">שני</span><span class="bd">אלוש</span></p>
+    <p class="member rv from-right" data-d=".1"><span class="lt">עידו</span><span class="bd">הרצמן</span></p>
   </div>
 </section>
 
@@ -450,7 +454,7 @@ body{
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = t => 1 - Math.pow(1 - t, 3);
   let W = 0, vh = 0, docH = 0, mobile = false, secs = [], groups = [], pels = [], yStart = 0, yEnd = 0, lastKey = '';
-  let segs = [], frames = [], dpr = 1, ink = '#121211', ready = false, lastHue = -1;
+  let segs = [], strands = [], frames = [], dpr = 1, ink = '#121211', ready = false, lastHue = -1;
 
   /* ---------- sand ---------- */
   const K = innerWidth < 800 ? 1500 : 2800;          // grains in the background figure
@@ -531,21 +535,24 @@ body{
       d += a.x === b.x ? ` L${b.x} ${yB}` : ` C${a.x} ${ym} ${b.x} ${ym} ${b.x} ${yB}`;
       segs.push({y1: yA, x0: a.x, x1: a.x}, {y0: yA, y1: yB, x0: a.x, x1: b.x});
       py = yB;
+      // the spine itself opens in the team section; the four strands below carry it across
+      if (b.el.classList.contains('team')) d += ` L${b.x} ${b.top + b.h * .28} M${b.x} ${b.top + b.h - bend}`;
     }
     d += ` L${last.x} ${yEnd}`;
     segs.push({y1: Infinity, x0: last.x, x1: last.x});
-    // team: three strands leave the spine, run beside it, and return
+    // team: the spine splits into four strands, mirrored around the centre, and closes again
     const team = secs.find(s => s.el.classList.contains('team'));
+    strands = [];
     if (team){
-      const fork = mobile ? [27, 73, 96] : [30, 70, 90];
+      const fork = mobile ? [78.5, 56.5, 43.5, 21.5] : [80, 60, 40, 20];   // in the order of the names
       const yF = team.top + team.h * .28, yP = team.top + team.h * .46;
       const yM = team.top + team.h - bend, yQ = yM - team.h * .12;
       for (const fx of fork){
         const bx = Math.round(W * fx / 100) + .5, m1 = (yF + yP) / 2, m2 = (yQ + yM) / 2;
         d += ` M${team.x} ${yF} C${team.x} ${m1} ${bx} ${m1} ${bx} ${yP} L${bx} ${yQ} C${bx} ${m2} ${team.x} ${m2} ${team.x} ${yM}`;
+        strands.push([{y0: yF, y1: yP, x0: team.x, x1: bx}, {y1: yQ, x0: bx, x1: bx}, {y0: yQ, y1: yM, x0: bx, x1: team.x}]);
       }
-      const sx = [fork[2], fork[1], 50, fork[0]];
-      team.el.querySelectorAll('.member').forEach((el, i) => el.style.setProperty('--sx', sx[i]));
+      team.el.querySelectorAll('.member').forEach((el, i) => el.style.setProperty('--sx', fork[i]));
     }
     svg.setAttribute('width', W); svg.setAttribute('height', docH); svg.setAttribute('viewBox', `0 0 ${W} ${docH}`);
     pTrack.setAttribute('d', d); pDrawn.setAttribute('d', d); pRunner.setAttribute('d', d);
@@ -599,9 +606,10 @@ body{
     lastKey = ''; lastHue = -1;
   }
 
-  /* where the spine is at document height y */
-  function lineX(y){
-    for (const g of segs){
+  /* where the spine is at document height y; with a grain index, the strand that grain rides through the team section */
+  function lineX(y, j){
+    const st = j == null || !strands.length ? null : strands[j % strands.length];
+    for (const g of st && y > st[0].y0 && y < st[2].y1 ? st : segs){
       if (y > g.y1) continue;
       if (g.x0 === g.x1 || g.y0 == null) return g.x0;
       const q = clamp((y - g.y0) / (g.y1 - g.y0));
@@ -670,7 +678,7 @@ body{
     for (let j = 0; j < SN; j++){
       const off = (((sPh[j] * Lt + v * sK[j]) % Lt) + Lt) % Lt, y = tip - Lt + off;
       if (y < yStart) continue;
-      const x = lineX(y) + sLane[j] + Math.sin(y * .013 + j) * 2.5, z = sSz[j];
+      const x = lineX(y, j) + sLane[j] + Math.sin(y * .013 + j) * 2.5, z = sSz[j];
       fx.globalAlpha = Math.min(1, off / (Lt * .25)) * .55;
       fx.drawImage(sprInk, x - z * 1.8, y - target - z * 1.8, z * 3.6, z * 3.6);
     }
