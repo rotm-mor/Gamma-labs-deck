@@ -125,7 +125,7 @@ body{
   transform:scaleX(var(--p,1));
 }
 
-/* ---------- team: the line splits into three and comes back as one ---------- */
+/* ---------- team: the line splits into four and comes back as one ---------- */
 .t-head{position:absolute;top:11%;right:calc(50% + var(--gut));direction:rtl;text-align:right}
 .t-head .tick{right:calc(-1*var(--gut));transform-origin:right center}
 .t-title{
@@ -287,6 +287,7 @@ body{
     <p class="member rv from-right" data-d="0"><span class="lt">רותם</span><span class="bd">מור</span></p>
     <p class="member rv from-right" data-d=".1"><span class="lt">יוחאי</span><span class="bd">סודרי</span></p>
     <p class="member rv from-right" data-d=".2"><span class="lt">שני</span><span class="bd">אלוש</span></p>
+    <p class="member rv from-right" data-d=".3"><span class="lt">עידו</span><span class="bd">הרצמן</span></p>
   </div>
 </section>
 
@@ -533,17 +534,17 @@ body{
     }
     d += ` L${last.x} ${yEnd}`;
     segs.push({y1: Infinity, x0: last.x, x1: last.x});
-    // team: two strands leave the spine, run beside it, and return
+    // team: three strands leave the spine, run beside it, and return
     const team = secs.find(s => s.el.classList.contains('team'));
     if (team){
-      const fork = mobile ? [24, 76] : [30, 70];
+      const fork = mobile ? [27, 73, 96] : [30, 70, 90];
       const yF = team.top + team.h * .28, yP = team.top + team.h * .46;
       const yM = team.top + team.h - bend, yQ = yM - team.h * .12;
       for (const fx of fork){
         const bx = Math.round(W * fx / 100) + .5, m1 = (yF + yP) / 2, m2 = (yQ + yM) / 2;
         d += ` M${team.x} ${yF} C${team.x} ${m1} ${bx} ${m1} ${bx} ${yP} L${bx} ${yQ} C${bx} ${m2} ${team.x} ${m2} ${team.x} ${yM}`;
       }
-      const sx = [fork[1], 50, fork[0]];
+      const sx = [fork[2], fork[1], 50, fork[0]];
       team.el.querySelectorAll('.member').forEach((el, i) => el.style.setProperty('--sx', sx[i]));
     }
     svg.setAttribute('width', W); svg.setAttribute('height', docH); svg.setAttribute('viewBox', `0 0 ${W} ${docH}`);
